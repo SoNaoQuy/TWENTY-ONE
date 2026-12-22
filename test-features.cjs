@@ -27,7 +27,7 @@ const {server}=require('./server.cjs');
  let st=(await call('/api/action?room='+id,{kind:'start',version:guest.state.version},host.token)).data.state;
  assert(st.ranked);assert.equal(st.players[1].hidden,0);
  const poll=call('/api/state?room='+id+'&since='+st.version+'&pv='+st.presenceVersion,undefined,guest.token,AbortSignal.timeout(3000));
- assert.equal((await call('/api/pose?room='+id,{x:.25,y:.75,pose:'spin'},host.token)).status,204);
+ assert.equal((await call('/api/pose?room='+id,{x:.25,y:.75,pose:'spin',card:st.players[0].open[0]},host.token)).status,204);
  const update=(await poll).data;assert.equal(update.version,st.version);assert.equal(update.pose.pose,'spin');assert.equal(update.pose.x,.25);
  st=(await call('/api/action?room='+id,{kind:'hit',version:st.version},host.token)).data.state;
  const seen=(await call('/api/state?room='+id+'&since=-1',undefined,guest.token)).data;

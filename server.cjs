@@ -26,15 +26,27 @@ function effect(r,actor,kind,type){
 function member(n,account,ipKey){return {ipKey,name:account?account.name:name(n),accountId:account?.id||null,rating:account?.rating??null,token:token(),lastSeen:Date.now(),left:false,hp:0,hidden:null,open:[],trumps:[],used:[],shield:0,stood:false,wins:0,dealt:0};}
 function total(p){return (p.hidden||0)+p.open.reduce((a,b)=>a+b,0);}
 function pick(r){const a=r.rules.types;if(!r.rules.sono||!a.length)return null;return {uid:++r.uid,type:a[rand(a.length)]};}
+// The server owns the deadline. Pointer movement and Sono selection never extend it.
+const turnMs=Math.max(1200,Number(process.env.TURN_TIMEOUT_MS)||60000);
+function beginTurn(r){
+ clearTimeout(r.turnTimer);r.deadline=Date.now()+turnMs;
+ const deadline=r.deadline;
+ r.turnTimer=setTimeout(()=>{
+   if(r.phase==='turn'&&r.deadline===deadline)
+     leaveRoom(r,r.turn,'timeout').catch(e=>console.error('Lỗi hết giờ:',e.message));
+ },turnMs);
+ r.turnTimer.unref();
+}
+function stopTurn(r){clearTimeout(r.turnTimer);r.deadline=null;}
 function round(r){
  r.round++;r.turn=(r.round-1)%2;r.goal=r.rules.goal;r.bet=r.rules.bet;r.removed=[];r.streak=0;r.acted=false;r.result=null;
  r.deck=shuffle(Array.from({length:11},(_,i)=>i+1));
  for(const p of r.players){p.hidden=r.deck.pop();p.open=[];p.used=[];p.shield=0;p.stood=false;}
  for(const p of r.players)p.open.push(r.deck.pop());
  for(const p of r.players)for(let i=0;i<r.rules.sonoPerRound&&p.trumps.length<r.rules.handLimit;i++){const t=pick(r);if(t)p.trumps.push(t);}
- r.phase='turn';touch(r);
+ r.phase='turn';beginTurn(r);touch(r);
 }
-function start(r){r.rankSettled=false;r.rankError=false;r.forfeit=false;r.players.forEach(p=>{p.lastSeen=Date.now();p.pose=null;p.hp=r.rules.hp;p.hidden=null;p.open=[];p.trumps=[];p.used=[];p.shield=0;p.stood=false;p.wins=0;p.dealt=0;});r.round=0;r.uid=0;r.presenceVersion=(r.presenceVersion||0)+1;round(r);}
+function start(r){r.rankSettled=false;r.rankError=false;r.forfeit=false;r.forfeitReason=null;r.players.forEach(p=>{p.lastSeen=Date.now();p.pose=null;p.hp=r.rules.hp;p.hidden=null;p.open=[];p.trumps=[];p.used=[];p.shield=0;p.stood=false;p.wins=0;p.dealt=0;});r.round=0;r.uid=0;r.presenceVersion=(r.presenceVersion||0)+1;round(r);}
 function reason(r,p,o,t){
  switch(t){
  case 'perfect':case 'love':case 'surge':return !!r.deck.length;
@@ -80,7 +92,7 @@ async function settleRank(r,w){
  r.rankSettled=true;r.rankError=!await accounts.settle(r.players,w);
 }
 async function resolve(r){
- r.phase='reveal';const w=winner(r);let damage=0,loser=-1;
+ stopTurn(r);r.phase='reveal';const w=winner(r);let damage=0,loser=-1;
  if(w>=0){loser=1-w;const p=r.players[loser];damage=Math.max(r.rules.minDamage,r.bet-p.shield,0);
  const actual=Math.min(p.hp,damage);p.hp-=actual;r.players[w].wins++;r.players[w].dealt+=actual;}
  r.result={winner:w,loser,damage};if(loser>=0&&damage>0)effect(r,loser,'shock');
@@ -96,10 +108,11 @@ async function resolve(r){
 }
 async function action(r,i,a){
  if(r.phase!=='turn'||r.turn!==i)throw Error('Chưa đến lượt của bạn.');
+ if(r.deadline&&Date.now()>=r.deadline){await leaveRoom(r,i,'timeout');throw Error('Bạn đã hết giờ.');}
  const p=r.players[i],o=r.players[1-i];
  if(a.kind==='pass'){
    if(!r.acted)throw Error('Hãy rút hoặc dừng trước.');
-   r.acted=false;if(r.streak>=2){await resolve(r);return;}r.turn=1-i;touch(r);return;
+   r.acted=false;if(r.streak>=2){await resolve(r);return;}r.turn=1-i;beginTurn(r);touch(r);return;
  }
  if(r.acted)throw Error('Bạn đã hành động trong lượt này.');
  if(a.kind==='hit'){if(!r.deck.length)throw Error('Nọc đã hết.');p.open.push(r.deck.pop());effect(r,i,'draw');r.streak=0;r.players.forEach(q=>q.stood=false);r.acted=true;}
@@ -116,28 +129,28 @@ function view(r,i){
  return {id:r.id,version:r.version,presenceVersion:r.presenceVersion||0,
   pose:(()=>{const p=r.players[1-i]?.pose;return p?{...p,age:Date.now()-p.at}:null;})(),
   fx:(r.fx||[]).map(e=>({...e,actor:e.actor===i?0:1})),
-  host:i===0,forfeit:!!r.forfeit,phase:r.phase,public:r.public,ranked:!!r.ranked,rankError:!!r.rankError,rules:r.rules,
+  host:i===0,forfeit:!!r.forfeit,forfeitReason:r.forfeitReason||null,serverNow:Date.now(),turnDeadline:r.deadline||null,phase:r.phase,public:r.public,ranked:!!r.ranked,rankError:!!r.rankError,rules:r.rules,
   turn:r.turn===i?0:1,acted:r.acted,round:r.round,goal:r.goal,bet:r.bet,deckCount:r.deck.length,
   removed:r.removed.slice(),result:r.result?{...r.result,winner:r.result.winner<0?-1:r.result.winner===i?0:1,loser:r.result.loser<0?-1:r.result.loser===i?0:1}:null,
   players:order.map((j)=>{const p=r.players[j];return {name:p.name,account:!!p.accountId,rating:p.rating,...(p.accountId?{role:accounts.publicInfo(p.accountId)?.role,rank:accounts.publicInfo(p.accountId)?.rank}:{}),hp:p.hp,max:r.rules.hp,hidden:j===i||revealed?p.hidden:p.hidden===null?null:0,
    open:p.open.slice(),trumps:j===i?p.trumps.map(t=>({...t})):Array.from({length:p.trumps.length},(_,k)=>({uid:-1-k,type:'shield'})),
    used:p.used.slice(),shield:p.shield,stood:p.stood,wins:p.wins,dealt:p.dealt};})};
 }
-function lobbyReset(r){clearTimeout(r.timer);r.phase='lobby';r.turn=0;r.round=0;r.goal=r.rules.goal;r.bet=r.rules.bet;r.deck=[];r.removed=[];r.result=null;r.acted=false;r.streak=0;
+function lobbyReset(r){stopTurn(r);clearTimeout(r.timer);r.phase='lobby';r.turn=0;r.round=0;r.goal=r.rules.goal;r.bet=r.rules.bet;r.deck=[];r.removed=[];r.result=null;r.acted=false;r.streak=0;
  r.players.forEach(p=>Object.assign(p,{hp:r.rules.hp,hidden:null,open:[],trumps:[],used:[],shield:0,stood:false,wins:0,dealt:0}));touch(r);}
 // Keep a finished room available to the remaining player so they can see the result.
-async function leaveRoom(r,i){
+async function leaveRoom(r,i,reason='leave'){
  if(!rooms.has(r.id)||r.players[i]?.left)return;
  if((r.phase==='turn'||r.phase==='reveal')&&r.players.length===2){
    // A lethal reveal has already decided the match.
    if(r.players.some(p=>p.hp<=0))return;
-   clearTimeout(r.timer);r.players[i].left=true;r.players[i].pose=null;
-   r.players[i].hp=0;r.phase='end';r.forfeit=true;
+   stopTurn(r);clearTimeout(r.timer);r.players[i].left=true;r.players[i].pose=null;
+   r.players[i].hp=0;r.phase='end';r.forfeit=true;r.forfeitReason=reason;
    r.result={winner:1-i,loser:i,damage:0};
    await settleRank(r,1-i);touch(r);return;
  }
  if(r.phase==='lobby'&&i===1){r.players.pop();touch(r);return;}
- clearTimeout(r.timer);rooms.delete(r.id);events.emit(r.id);
+ stopTurn(r);clearTimeout(r.timer);rooms.delete(r.id);events.emit(r.id);
 }
 const disconnectMs=Math.max(1200,Number(process.env.DISCONNECT_TIMEOUT_MS)||60000);
 const watchdog=setInterval(()=>{
@@ -145,7 +158,7 @@ const watchdog=setInterval(()=>{
  for(const r of rooms.values()){
    if(!['turn','reveal'].includes(r.phase)||r.players.length!==2||r.players.some(p=>p.hp<=0))continue;
    const stale=r.players.map(p=>now-p.lastSeen>disconnectMs);
-   if(stale[0]&&stale[1]){clearTimeout(r.timer);rooms.delete(r.id);events.emit(r.id);}
+   if(stale[0]&&stale[1]){stopTurn(r);clearTimeout(r.timer);rooms.delete(r.id);events.emit(r.id);}
    else if(stale[0]||stale[1])leaveRoom(r,stale[0]?0:1).catch(e=>console.error('Lỗi xử lý ngắt kết nối:',e.message));
  }
 },Math.min(5000,Math.max(500,Math.floor(disconnectMs/3))));watchdog.unref();
@@ -217,7 +230,8 @@ const server=http.createServer(async(req,res)=>{
    const poses=['open','point','grip','spin','idle'];
    if(!poses.includes(b.pose)||!Number.isFinite(b.x)||!Number.isFinite(b.y)){send(res,400,{error:'Tư thế không hợp lệ.'});return;}
    player.lastPoseAt=now;
-   player.pose=b.pose==='idle'?null:{x:Math.max(0,Math.min(1,b.x)),y:Math.max(0,Math.min(1,b.y)),pose:b.pose,spin:Number.isSafeInteger(b.spin)&&b.spin>=0&&b.spin<=1000000000?b.spin:0,at:now};
+   const card=b.pose==='spin'&&(b.card===0&&player.hidden!==null||Number.isInteger(b.card)&&player.open.includes(b.card))?b.card:null;
+   player.pose=b.pose==='idle'?null:{card,x:Math.max(0,Math.min(1,b.x)),y:Math.max(0,Math.min(1,b.y)),pose:b.pose==='spin'&&card===null?'open':b.pose,spin:Number.isSafeInteger(b.spin)&&b.spin>=0&&b.spin<=1000000000?b.spin:0,at:now};
    motionTouch(r,i);send(res,204);return;
  }
  if(p==='/api/leave'){
