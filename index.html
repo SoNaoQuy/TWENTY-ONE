@@ -489,7 +489,7 @@ body.pointer-away,body.pointer-away *{cursor:auto!important}
 .arenaDoor.left{left:0;transform:translateX(-102%);border-right:5px solid #4c0910}
 .arenaDoor.right{right:0;transform:translateX(102%);border-left:5px solid #4c0910}
 #arenaDoors.closing .arenaDoor{transform:translateX(0)}
-#arenaDoors.opening .arenaDoor{transition-duration:.55s;transition-timing-function:cubic-bezier(.22,.7,.25,1)}
+#arenaDoors.opening .arenaDoor{transition-duration:.65s;transition-timing-function:cubic-bezier(.22,.7,.25,1)}
 #arenaDoors.opening .arenaDoor.left{transform:translateX(-102%)}
 #arenaDoors.opening .arenaDoor.right{transform:translateX(102%)}
 .arenaDoorSeal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(1.15);opacity:0;white-space:nowrap;font:900 clamp(22px,5vw,72px) var(--ff);letter-spacing:.12em;color:#eee;text-shadow:0 3px 0 #000,0 0 20px #b0081e;transition:opacity .08s,transform .12s}
@@ -521,6 +521,43 @@ body:has(#arenaLobby:not([hidden])) #cur,body:has(#arenaDoors:not([hidden])) #cu
 #arenaDoors.sealed .arenaDoor.right{box-shadow:inset 12px 0 22px #000,inset 0 0 65px #000}
 @media(prefers-reduced-motion:reduce){.arenaLight::before,.arenaSeat.self .arenaCardWrap,.arenaSeat.rival .arenaCardWrap{animation:none!important}}
 body.gfx-low .arenaLight::before,body.gfx-low .arenaSeat.self .arenaCardWrap,body.gfx-low .arenaSeat.rival .arenaCardWrap{animation:none!important}
+</style>
+
+<style>
+/* Silver filigree on lacquered black cards. */
+.arenaFace.front{
+ color:#f2f2f2;
+ background:
+ url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22180%22%3E%3Ccircle%20cx%3D%2229.7%22%20cy%3D%22124.2%22%20r%3D%220.52%22%20fill%3D%22%23fff%22%20opacity%3D%220.34%22%2F%3E%3Ccircle%20cx%3D%2238.9%22%20cy%3D%22142.7%22%20r%3D%220.62%22%20fill%3D%22%23fff%22%20opacity%3D%220.35%22%2F%3E%3Ccircle%20cx%3D%2290.9%22%20cy%3D%2242.5%22%20r%3D%220.18%22%20fill%3D%22%23fff%22%20opacity%3D%220.30%22%2F%3E%3Ccircle%20cx%3D%22105.4%22%20cy%3D%2212.5%22%20r%3D%220.61%22%20fill%3D%22%23fff%22%20opacity%3D%220.25%22%2F%3E%3Ccircle%20cx%3D%2241.9%22%20cy%3D%227.6%22%20r%3D%220.72%22%20fill%3D%22%23fff%22%20opacity%3D%220.43%22%2F%3E%3Ccircle%20cx%3D%22157.5%22%20cy%3D%22110.9%22%20r%3D%220.20%22%20fill%3D%22%23fff%22%20opacity%3D%220.28%22%2F%3E%3Ccircle%20cx%3D%2289.6%22%20cy%3D%2220.8%22%20r%3D%220.69%22%20fill%3D%22%23fff%22%20opacity%3D%220.30%22%2F%3E%3Ccircle%20cx%3D%2227.9%22%20cy%3D%22147.2%22%20r%3D%220.25%22%20fill%3D%22%23fff%22%20opacity%3D%220.50%22%2F%3E%3Ccircle%20cx%3D%2281.6%22%20cy%3D%2299.4%22%20r%3D%220.37%22%20fill%3D%22%23fff%22%20opacity%3D%220.34%22%2F%3E%3Ccircle%20cx%3D%2233.6%22%20cy%3D%226.7%22%20r%3D%220.65%22%20fill%3D%22%23fff%22%20opacity%3D%220.25%22%2F%3E%3Ccircle%20cx%3D%22140.4%22%20cy%3D%2237.5%22%20r%3D%220.70%22%20fill%3D%22%23fff%22%20opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%22135.9%22%20cy%3D%22137.3%22%20r%3D%220.49%22%20fill%3D%22%23fff%22%20opacity%3D%220.43%22%2F%3E%3Ccircle%20cx%3D%2222.0%22%20cy%3D%2285.7%22%20r%3D%220.63%22%20fill%3D%22%23fff%22%20opacity%3D%220.23%22%2F%3E%3Ccircle%20cx%3D%22166.2%22%20cy%3D%22159.8%22%20r%3D%220.40%22%20fill%3D%22%23fff%22%20opacity%3D%220.30%22%2F%3E%3Ccircle%20cx%3D%2281.2%22%20cy%3D%2269.4%22%20r%3D%220.72%22%20fill%3D%22%23fff%22%20opacity%3D%220.30%22%2F%3E%3Ccircle%20cx%3D%224.8%22%20cy%3D%2216.8%22%20r%3D%220.57%22%20fill%3D%22%23fff%22%20opacity%3D%220.53%22%2F%3E%3Ccircle%20cx%3D%2289.3%22%20cy%3D%2288.5%22%20r%3D%220.48%22%20fill%3D%22%23fff%22%20opacity%3D%220.44%22%2F%3E%3Ccircle%20cx%3D%2240.0%22%20cy%3D%22109.6%22%20r%3D%220.48%22%20fill%3D%22%23fff%22%20opacity%3D%220.39%22%2F%3E%3Ccircle%20cx%3D%2232.5%22%20cy%3D%2230.6%22%20r%3D%220.37%22%20fill%3D%22%23fff%22%20opacity%3D%220.50%22%2F%3E%3Ccircle%20cx%3D%2262.4%22%20cy%3D%22107.5%22%20r%3D%220.35%22%20fill%3D%22%23fff%22%20opacity%3D%220.20%22%2F%3E%3Ccircle%20cx%3D%2211.8%22%20cy%3D%22146.5%22%20r%3D%220.60%22%20fill%3D%22%23fff%22%20opacity%3D%220.30%22%2F%3E%3Ccircle%20cx%3D%22123.0%22%20cy%3D%22121.7%22%20r%3D%220.67%22%20fill%3D%22%23fff%22%20opacity%3D%220.51%22%2F%3E%3Ccircle%20cx%3D%2273.3%22%20cy%3D%22178.0%22%20r%3D%220.70%22%20fill%3D%22%23fff%22%20opacity%3D%220.38%22%2F%3E%3Ccircle%20cx%3D%22159.0%22%20cy%3D%2288.4%22%20r%3D%220.38%22%20fill%3D%22%23fff%22%20opacity%3D%220.25%22%2F%3E%3Ccircle%20cx%3D%22157.7%22%20cy%3D%2229.2%22%20r%3D%220.22%22%20fill%3D%22%23fff%22%20opacity%3D%220.46%22%2F%3E%3Ccircle%20cx%3D%22139.3%22%20cy%3D%2287.0%22%20r%3D%220.63%22%20fill%3D%22%23fff%22%20opacity%3D%220.18%22%2F%3E%3Ccircle%20cx%3D%2246.4%22%20cy%3D%2252.2%22%20r%3D%220.41%22%20fill%3D%22%23fff%22%20opacity%3D%220.22%22%2F%3E%3Ccircle%20cx%3D%2212.5%22%20cy%3D%2260.9%22%20r%3D%220.67%22%20fill%3D%22%23fff%22%20opacity%3D%220.52%22%2F%3E%3Ccircle%20cx%3D%22134.3%22%20cy%3D%2286.2%22%20r%3D%220.32%22%20fill%3D%22%23fff%22%20opacity%3D%220.51%22%2F%3E%3Ccircle%20cx%3D%2294.6%22%20cy%3D%22131.1%22%20r%3D%220.20%22%20fill%3D%22%23fff%22%20opacity%3D%220.24%22%2F%3E%3Ccircle%20cx%3D%22150.9%22%20cy%3D%22143.1%22%20r%3D%220.66%22%20fill%3D%22%23fff%22%20opacity%3D%220.38%22%2F%3E%3Ccircle%20cx%3D%2276.7%22%20cy%3D%22104.6%22%20r%3D%220.64%22%20fill%3D%22%23fff%22%20opacity%3D%220.27%22%2F%3E%3Ccircle%20cx%3D%2296.2%22%20cy%3D%2249.7%22%20r%3D%220.59%22%20fill%3D%22%23fff%22%20opacity%3D%220.16%22%2F%3E%3Ccircle%20cx%3D%22123.4%22%20cy%3D%22171.7%22%20r%3D%220.19%22%20fill%3D%22%23fff%22%20opacity%3D%220.38%22%2F%3E%3Ccircle%20cx%3D%22115.9%22%20cy%3D%22153.3%22%20r%3D%220.50%22%20fill%3D%22%23fff%22%20opacity%3D%220.26%22%2F%3E%3Ccircle%20cx%3D%2273.0%22%20cy%3D%22172.6%22%20r%3D%220.67%22%20fill%3D%22%23fff%22%20opacity%3D%220.21%22%2F%3E%3Ccircle%20cx%3D%2217.1%22%20cy%3D%2216.9%22%20r%3D%220.19%22%20fill%3D%22%23fff%22%20opacity%3D%220.33%22%2F%3E%3Ccircle%20cx%3D%2225.3%22%20cy%3D%22156.1%22%20r%3D%220.53%22%20fill%3D%22%23fff%22%20opacity%3D%220.21%22%2F%3E%3Ccircle%20cx%3D%2297.0%22%20cy%3D%2258.4%22%20r%3D%220.45%22%20fill%3D%22%23fff%22%20opacity%3D%220.24%22%2F%3E%3Ccircle%20cx%3D%2229.9%22%20cy%3D%2233.1%22%20r%3D%220.38%22%20fill%3D%22%23fff%22%20opacity%3D%220.42%22%2F%3E%3Ccircle%20cx%3D%2299.0%22%20cy%3D%228.3%22%20r%3D%220.56%22%20fill%3D%22%23fff%22%20opacity%3D%220.48%22%2F%3E%3Ccircle%20cx%3D%22139.4%22%20cy%3D%22142.3%22%20r%3D%220.18%22%20fill%3D%22%23fff%22%20opacity%3D%220.33%22%2F%3E%3Ccircle%20cx%3D%2211.4%22%20cy%3D%22137.5%22%20r%3D%220.27%22%20fill%3D%22%23fff%22%20opacity%3D%220.42%22%2F%3E%3Ccircle%20cx%3D%2245.5%22%20cy%3D%22125.4%22%20r%3D%220.35%22%20fill%3D%22%23fff%22%20opacity%3D%220.18%22%2F%3E%3Ccircle%20cx%3D%2270.0%22%20cy%3D%2255.7%22%20r%3D%220.67%22%20fill%3D%22%23fff%22%20opacity%3D%220.27%22%2F%3E%3Ccircle%20cx%3D%2290.6%22%20cy%3D%2298.9%22%20r%3D%220.69%22%20fill%3D%22%23fff%22%20opacity%3D%220.20%22%2F%3E%3Ccircle%20cx%3D%22108.2%22%20cy%3D%2291.5%22%20r%3D%220.58%22%20fill%3D%22%23fff%22%20opacity%3D%220.52%22%2F%3E%3Ccircle%20cx%3D%2255.8%22%20cy%3D%22125.9%22%20r%3D%220.46%22%20fill%3D%22%23fff%22%20opacity%3D%220.37%22%2F%3E%3Ccircle%20cx%3D%2211.5%22%20cy%3D%22146.6%22%20r%3D%220.71%22%20fill%3D%22%23fff%22%20opacity%3D%220.29%22%2F%3E%3Ccircle%20cx%3D%2257.3%22%20cy%3D%22178.8%22%20r%3D%220.24%22%20fill%3D%22%23fff%22%20opacity%3D%220.19%22%2F%3E%3Ccircle%20cx%3D%2213.2%22%20cy%3D%22146.6%22%20r%3D%220.59%22%20fill%3D%22%23fff%22%20opacity%3D%220.33%22%2F%3E%3Ccircle%20cx%3D%22111.9%22%20cy%3D%223.6%22%20r%3D%220.53%22%20fill%3D%22%23fff%22%20opacity%3D%220.32%22%2F%3E%3Ccircle%20cx%3D%2293.1%22%20cy%3D%2270.1%22%20r%3D%220.40%22%20fill%3D%22%23fff%22%20opacity%3D%220.24%22%2F%3E%3Ccircle%20cx%3D%228.8%22%20cy%3D%2278.1%22%20r%3D%220.31%22%20fill%3D%22%23fff%22%20opacity%3D%220.42%22%2F%3E%3Ccircle%20cx%3D%22147.1%22%20cy%3D%22130.3%22%20r%3D%220.43%22%20fill%3D%22%23fff%22%20opacity%3D%220.25%22%2F%3E%3Ccircle%20cx%3D%2269.4%22%20cy%3D%2287.6%22%20r%3D%220.52%22%20fill%3D%22%23fff%22%20opacity%3D%220.52%22%2F%3E%3Ccircle%20cx%3D%2215.4%22%20cy%3D%2286.3%22%20r%3D%220.45%22%20fill%3D%22%23fff%22%20opacity%3D%220.43%22%2F%3E%3Ccircle%20cx%3D%22160.3%22%20cy%3D%22140.3%22%20r%3D%220.52%22%20fill%3D%22%23fff%22%20opacity%3D%220.44%22%2F%3E%3Ccircle%20cx%3D%22120.2%22%20cy%3D%22154.6%22%20r%3D%220.56%22%20fill%3D%22%23fff%22%20opacity%3D%220.41%22%2F%3E%3Ccircle%20cx%3D%2244.2%22%20cy%3D%22165.0%22%20r%3D%220.39%22%20fill%3D%22%23fff%22%20opacity%3D%220.39%22%2F%3E%3Ccircle%20cx%3D%22148.5%22%20cy%3D%22173.5%22%20r%3D%220.71%22%20fill%3D%22%23fff%22%20opacity%3D%220.16%22%2F%3E%3Ccircle%20cx%3D%2256.3%22%20cy%3D%2256.1%22%20r%3D%220.39%22%20fill%3D%22%23fff%22%20opacity%3D%220.21%22%2F%3E%3Ccircle%20cx%3D%2299.6%22%20cy%3D%2214.3%22%20r%3D%220.34%22%20fill%3D%22%23fff%22%20opacity%3D%220.51%22%2F%3E%3Ccircle%20cx%3D%22133.6%22%20cy%3D%2283.2%22%20r%3D%220.24%22%20fill%3D%22%23fff%22%20opacity%3D%220.51%22%2F%3E%3Ccircle%20cx%3D%22126.7%22%20cy%3D%2237.0%22%20r%3D%220.36%22%20fill%3D%22%23fff%22%20opacity%3D%220.40%22%2F%3E%3Ccircle%20cx%3D%22122.7%22%20cy%3D%2247.0%22%20r%3D%220.69%22%20fill%3D%22%23fff%22%20opacity%3D%220.28%22%2F%3E%3Ccircle%20cx%3D%2245.8%22%20cy%3D%22152.2%22%20r%3D%220.26%22%20fill%3D%22%23fff%22%20opacity%3D%220.41%22%2F%3E%3Ccircle%20cx%3D%2236.0%22%20cy%3D%22107.6%22%20r%3D%220.33%22%20fill%3D%22%23fff%22%20opacity%3D%220.30%22%2F%3E%3Ccircle%20cx%3D%22169.3%22%20cy%3D%2284.1%22%20r%3D%220.42%22%20fill%3D%22%23fff%22%20opacity%3D%220.39%22%2F%3E%3Ccircle%20cx%3D%2250.5%22%20cy%3D%2231.4%22%20r%3D%220.39%22%20fill%3D%22%23fff%22%20opacity%3D%220.26%22%2F%3E%3Ccircle%20cx%3D%2233.9%22%20cy%3D%22172.9%22%20r%3D%220.20%22%20fill%3D%22%23fff%22%20opacity%3D%220.46%22%2F%3E%3Ccircle%20cx%3D%22168.3%22%20cy%3D%22126.8%22%20r%3D%220.19%22%20fill%3D%22%23fff%22%20opacity%3D%220.35%22%2F%3E%3Ccircle%20cx%3D%227.1%22%20cy%3D%22109.4%22%20r%3D%220.56%22%20fill%3D%22%23fff%22%20opacity%3D%220.25%22%2F%3E%3Ccircle%20cx%3D%221.4%22%20cy%3D%2298.0%22%20r%3D%220.23%22%20fill%3D%22%23fff%22%20opacity%3D%220.27%22%2F%3E%3Ccircle%20cx%3D%2281.7%22%20cy%3D%22161.0%22%20r%3D%220.38%22%20fill%3D%22%23fff%22%20opacity%3D%220.21%22%2F%3E%3Ccircle%20cx%3D%22142.5%22%20cy%3D%22148.0%22%20r%3D%220.47%22%20fill%3D%22%23fff%22%20opacity%3D%220.18%22%2F%3E%3Ccircle%20cx%3D%2233.8%22%20cy%3D%2272.5%22%20r%3D%220.48%22%20fill%3D%22%23fff%22%20opacity%3D%220.24%22%2F%3E%3Ccircle%20cx%3D%22144.4%22%20cy%3D%22151.8%22%20r%3D%220.68%22%20fill%3D%22%23fff%22%20opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%223.2%22%20cy%3D%22104.8%22%20r%3D%220.22%22%20fill%3D%22%23fff%22%20opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%22134.4%22%20cy%3D%22136.7%22%20r%3D%220.28%22%20fill%3D%22%23fff%22%20opacity%3D%220.18%22%2F%3E%3Ccircle%20cx%3D%22146.7%22%20cy%3D%22109.2%22%20r%3D%220.51%22%20fill%3D%22%23fff%22%20opacity%3D%220.33%22%2F%3E%3Ccircle%20cx%3D%22144.0%22%20cy%3D%2260.8%22%20r%3D%220.33%22%20fill%3D%22%23fff%22%20opacity%3D%220.29%22%2F%3E%3Ccircle%20cx%3D%2253.6%22%20cy%3D%22112.9%22%20r%3D%220.66%22%20fill%3D%22%23fff%22%20opacity%3D%220.19%22%2F%3E%3Ccircle%20cx%3D%2212.2%22%20cy%3D%2292.1%22%20r%3D%220.55%22%20fill%3D%22%23fff%22%20opacity%3D%220.23%22%2F%3E%3Ccircle%20cx%3D%2248.6%22%20cy%3D%2210.6%22%20r%3D%220.20%22%20fill%3D%22%23fff%22%20opacity%3D%220.34%22%2F%3E%3Ccircle%20cx%3D%22122.5%22%20cy%3D%22117.6%22%20r%3D%220.27%22%20fill%3D%22%23fff%22%20opacity%3D%220.20%22%2F%3E%3Ccircle%20cx%3D%22167.6%22%20cy%3D%2296.9%22%20r%3D%220.40%22%20fill%3D%22%23fff%22%20opacity%3D%220.42%22%2F%3E%3Ccircle%20cx%3D%22131.0%22%20cy%3D%2294.4%22%20r%3D%220.22%22%20fill%3D%22%23fff%22%20opacity%3D%220.47%22%2F%3E%3Ccircle%20cx%3D%2238.5%22%20cy%3D%227.3%22%20r%3D%220.37%22%20fill%3D%22%23fff%22%20opacity%3D%220.36%22%2F%3E%3Ccircle%20cx%3D%22113.1%22%20cy%3D%2231.3%22%20r%3D%220.56%22%20fill%3D%22%23fff%22%20opacity%3D%220.34%22%2F%3E%3Ccircle%20cx%3D%2229.2%22%20cy%3D%22153.2%22%20r%3D%220.62%22%20fill%3D%22%23fff%22%20opacity%3D%220.50%22%2F%3E%3Ccircle%20cx%3D%22122.3%22%20cy%3D%2239.1%22%20r%3D%220.60%22%20fill%3D%22%23fff%22%20opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%2296.0%22%20cy%3D%22163.5%22%20r%3D%220.70%22%20fill%3D%22%23fff%22%20opacity%3D%220.30%22%2F%3E%3Ccircle%20cx%3D%22169.5%22%20cy%3D%22168.6%22%20r%3D%220.61%22%20fill%3D%22%23fff%22%20opacity%3D%220.16%22%2F%3E%3Ccircle%20cx%3D%2263.3%22%20cy%3D%22110.4%22%20r%3D%220.51%22%20fill%3D%22%23fff%22%20opacity%3D%220.44%22%2F%3E%3C%2Fsvg%3E") 0 0/180px 180px,
+ linear-gradient(120deg,transparent 20%,#ffffff0c 35%,transparent 50%),
+ radial-gradient(ellipse at 24% 14%,#33343a 0%,#15161a 40%,#090a0c 80%);
+ border-color:#77787e;outline-color:#070708;
+ box-shadow:inset 0 0 0 3px #090a0c,inset 0 0 0 4px #a1a1a5,inset 0 0 20px #0009
+}
+.arenaFace.front::after{inset:8px;border:1px solid #bcbcc14d;border-radius:6px}
+.arenaSpade{top:8%;width:68%;height:48%;color:#ededee;filter:drop-shadow(0 2px 2px #000)}
+.arenaCardInfo{top:58%;bottom:10%;border-top:1px solid #aaaab077;color:#f2f2f2}
+.arenaCardRank{color:#c4c4ca}
+.arenaCardMeta{color:#dedee3}
+.arenaCardName{color:#fff;text-shadow:0 2px 4px #000}
+.arenaFace.mystery{background:
+ radial-gradient(circle at 22% 20%,#ffffff50 0 .7px,transparent 1.2px) 0 0/21px 26px,
+ repeating-linear-gradient(45deg,#100e12 0 5px,#22141a 6px 8px,#100d11 9px 14px);
+ border-color:#77787e;box-shadow:inset 0 0 0 4px #0a0808,inset 0 0 0 6px #771725}
+.arenaFace.mystery::before{border-color:#853040}
+.arenaQuestion{color:#eee}
+.arenaDoorSeal{
+ width:min(88vw,700px);white-space:normal;text-align:center;padding:clamp(14px,3vw,30px);
+ border:1px solid #8d2634;border-top:3px solid #b61026;border-bottom:3px solid #b61026;
+ background:linear-gradient(145deg,#1c0b10ee,#080808f5 55%);
+ box-shadow:0 8px 38px #000,0 0 25px #9c0b2144;letter-spacing:normal
+}
+.arenaSealTitle{font:800 clamp(10px,1.5vw,17px) var(--ff);letter-spacing:.28em;color:#e05565;margin-bottom:10px}
+.arenaSealMatch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(8px,2vw,24px)}
+.arenaSealPlayer{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.arenaSealName{font:900 clamp(17px,3.2vw,38px)/1.05 var(--ff);overflow-wrap:anywhere;color:#fff}
+.arenaSealMeta,.arenaSealRank{font:700 clamp(11px,1.4vw,17px)/1.2 var(--ff);color:#ddd}
+.arenaSealVs{font:900 clamp(20px,4vw,48px)/1 var(--ff);font-style:italic;color:#fff;text-shadow:0 2px 0 #8b0d20}
 </style>
 </head>
 <body class="menu">
@@ -802,21 +839,86 @@ body.gfx-low .arenaLight::before,body.gfx-low .arenaSeat.self .arenaCardWrap,bod
   </footer>
  </div>
 </div>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden;pointer-events:none">
+ <defs>
+  <linearGradient id="arenaSilver" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+   <stop offset="0" stop-color="#777d86"/><stop offset=".18" stop-color="#f6f6f3"/>
+   <stop offset=".36" stop-color="#a5a9b2"/><stop offset=".52" stop-color="#fff"/>
+   <stop offset=".69" stop-color="#9298a3"/><stop offset=".84" stop-color="#f5f5f2"/><stop offset="1" stop-color="#777d86"/>
+  </linearGradient>
+  <path id="arenaSpadeShape" d="M60 3C48 24 8 46 8 73c0 16 12 27 27 27 11 0 19-6 24-14-1 15-7 27-20 36h42c-13-9-19-21-20-36 5 8 13 14 24 14 15 0 27-11 27-27C112 46 72 24 60 3Z"/>
+  <clipPath id="arenaSpadeClip"><use href="#arenaSpadeShape"/></clipPath>
+  <g id="arenaScrollHalf" fill="none" stroke="url(#arenaSilver)" stroke-linecap="round" stroke-linejoin="round">
+   <g stroke-width="3">
+    <path d="M58 15C51 28 39 33 40 44c1 8 13 10 15 2 2-7-7-10-10-4-2 4 3 7 6 3"/>
+    <path d="M56 31C54 43 40 49 32 55 21 63 16 73 22 81c6 9 20 7 24-2 4-9-4-17-11-14-7 2-8 11-2 14 5 2 9-3 7-7"/>
+    <path d="M53 51C48 58 45 67 49 73c5 8 12 3 10-3-1-5-7-6-9-2"/>
+    <path d="M15 63c-6 13-3 26 9 31 11 5 22 0 28-8"/>
+    <path d="M58 83c-5 14-14 23-27 28M58 95c-5 11-12 19-23 25"/>
+   </g>
+   <g stroke-width="1.25">
+    <path d="M52 24c-8 5-15 10-18 17 7-1 11-5 15-10M38 43c-11 3-20 10-23 18 8-2 15-7 19-13"/>
+    <path d="M25 57c-6 5-9 10-9 16M20 85c5 10 18 12 26 5M46 55c-6 4-11 7-17 8"/>
+    <path d="M56 39c1 10-3 15-8 20M57 76c-1 8-5 15-11 21M54 103l-12 14 13-7"/>
+    <path d="M27 58c-2 7-6 10-10 14M34 88c-6 2-12 0-15-4"/>
+   </g>
+   <g stroke-width="2">
+    <path d="M55 23c-1 8-9 12-13 15-7 5-8 12-3 16 5 4 12 1 13-5 1-5-4-8-8-5-3 2-1 6 2 5"/>
+    <path d="M33 52c-9 3-17 10-19 19-2 8 2 15 8 16 5 1 10-3 9-8"/>
+    <path d="M40 60c-5-4-11-1-13 4-3 7 2 13 8 12 6-1 9-6 7-10-2-4-7-5-10-2"/>
+    <path d="M48 72c-3 5-5 11-2 15 4 6 10 4 12-2M24 91c7 6 17 6 24 0"/>
+    <path d="M56 52c-5 2-9 7-10 12M56 61c-4 4-6 9-5 13 1 5 6 6 8 3"/>
+    <path d="M52 89c-4 9-9 14-15 18M57 107l-5 9 6-3"/>
+   </g>
+   <g stroke-width=".85" opacity=".95">
+    <path d="M54 28c-6 6-12 10-17 16M37 48c-9 3-17 9-22 16M18 75c-1 7 1 12 5 15"/>
+    <path d="M31 59c-7 5-10 11-9 17M32 82c5 1 11-2 14-6M38 93c5-1 10-4 14-9"/>
+    <path d="M50 55c-4 5-7 11-7 15M54 84c-4 10-9 18-17 24M52 109l-8 9"/>
+   </g>
+   <g fill="url(#arenaSilver)" stroke="none">
+    <path d="M46 30q-9 2-13 10 9-3 13-10ZM34 45q-10 1-17 11 11-3 17-11ZM21 62q-8 5-8 15 5-5 8-15Z"/>
+    <path d="M44 54q-7-1-12 6 9-1 12-6ZM46 84q-5 6-12 8 8 2 12-8ZM53 97q-7 1-10 9 8-4 10-9Z"/>
+    <path d="M52 32q-7 0-11 7 8-2 11-7ZM40 41q-7 0-12 8 8-3 12-8ZM28 53q-8 2-12 10 8-3 12-10Z"/>
+    <path d="M18 69q-5 5-4 12 4-4 4-12ZM24 83q1 8 9 11-3-7-9-11ZM38 75q7 0 10-7-7 2-10 7Z"/>
+    <path d="M54 31c-3 8-9 11-14 15 0-5 6-12 14-15ZM36 49c-8 1-15 6-18 13 7-3 13-7 18-13Z"/>
+    <path d="M15 70c-4 10 1 19 10 22-6-6-9-12-10-22ZM28 87c8 3 17 0 23-6-4 9-14 13-23 6Z"/>
+    <path d="M47 57c-7 0-15 4-19 10 8-2 14-5 19-10ZM50 68c-4 5-4 11 0 15-1-6 1-10 0-15Z"/>
+    <path d="M55 90c-4 9-11 18-19 24 10-4 17-12 19-24ZM57 104c-2 7-5 12-11 16 7-1 11-7 11-16Z"/>
+
+    <path d="M52 48q5-5 6-12-5 3-6 12ZM53 72q-6 6-5 13 5-5 5-13ZM48 95q-9 3-15 11 10-4 15-11Z"/>
+   </g>
+  </g>
+  <symbol id="arenaOrnateSpade" viewBox="0 0 120 128">
+   <use href="#arenaSpadeShape" fill="#17181c" stroke="url(#arenaSilver)" stroke-width="2.5" stroke-linejoin="round"/>
+   <g clip-path="url(#arenaSpadeClip)">
+    <use href="#arenaScrollHalf"/><use href="#arenaScrollHalf" transform="translate(120 0) scale(-1 1)"/>
+    <g fill="none" stroke="url(#arenaSilver)" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M60 12v99M60 34l-7 10 7 9 7-9ZM60 53l-8 10 8 11 8-11ZM60 76l-6 9 6 10 6-10ZM60 99l-8 14 8 8 8-8Z" stroke-width="1.8"/>
+     <path d="M60 18l-4 8 4 5 4-5ZM60 41l-3 4 3 4 3-4ZM60 60l-3 5 3 5 3-5ZM60 105l-3 7 3 5 3-5Z" stroke-width="1"/>
+    </g>
+   </g>
+  </symbol>
+ </defs>
+</svg>
+
 <template id="arenaCardTemplate">
  <div class="arenaCard">
   <div class="arenaFace mystery"><span class="arenaQuestion">?</span></div>
   <div class="arenaFace front">
-   <span class="arenaCorner tl">A♠</span><span class="arenaCorner br">A♠</span>
-   <svg class="arenaSpade" viewBox="0 0 100 110" aria-hidden="true">
-    <path d="M50 3C39 22 6 40 6 66c0 15 10 24 23 24 8 0 15-4 20-11-1 13-7 22-18 28h38c-11-6-17-15-18-28 5 7 12 11 20 11 13 0 23-9 23-24C94 40 61 22 50 3Z" fill="currentColor"/>
-    <path d="M50 19 38 42l12-5 12 5Z" fill="#a0081d"/>
-    <path d="M50 45v34M37 60l13 10 13-10" fill="none" stroke="#a0081d" stroke-width="2.5"/>
-   </svg>
+   <svg class="arenaSpade" viewBox="0 0 120 128" aria-hidden="true"><use href="#arenaOrnateSpade"/></svg>
    <div class="arenaCardInfo"><b class="arenaCardName"></b><span class="arenaCardMeta"></span><small class="arenaCardRank"></small></div>
   </div>
  </div>
 </template>
-<div id="arenaDoors" hidden aria-hidden="true"><div class="arenaDoor left"></div><div class="arenaDoor right"></div><div class="arenaDoorSeal">TWENTY-ONE</div></div>
+<div id="arenaDoors" hidden aria-hidden="true"><div class="arenaDoor left"></div><div class="arenaDoor right"></div><div class="arenaDoorSeal">
+ <div class="arenaSealTitle">TWENTY-ONE</div>
+ <div class="arenaSealMatch">
+  <div class="arenaSealPlayer"><b class="arenaSealName"></b><span class="arenaSealMeta"></span><small class="arenaSealRank"></small></div>
+  <b class="arenaSealVs">VS</b>
+  <div class="arenaSealPlayer"><b class="arenaSealName"></b><span class="arenaSealMeta"></span><small class="arenaSealRank"></small></div>
+ </div>
+</div></div>
 
 <script>
 (()=>{
@@ -2809,7 +2911,7 @@ const Net=(()=>{
    version=s.version;
    if(s.phase==='lobby'){lobby(s);return;}
    if(!inGame){
-     slamArena();
+     slamArena(s);
      resetState();inGame=true;Tut.on=false;$('#lessonBar').hidden=true;$('#menu').hidden=true;panel.hidden=true;$('#end').hidden=true;
      document.body.classList.remove('menu');document.body.classList.add('online-playing');geom();setPlayVisuals(true);
    }
@@ -3060,14 +3162,21 @@ function clearArena(){
  $('#arenaRival').classList.remove('is-revealed');
  const doors=$('#arenaDoors');doors.hidden=true;doors.className='';
 }
-function slamArena(){
+function slamArena(s){
  const lobby=$('#arenaLobby'),doors=$('#arenaDoors');
  if(lobby.hidden)return;
+ const seals=[...doors.querySelectorAll('.arenaSealPlayer')],copy=arenaText();
+ seals.forEach((el,i)=>{
+   const p=s.players[i];if(!p)return;
+   el.querySelector('.arenaSealName').textContent=p.name;
+   el.querySelector('.arenaSealMeta').textContent=p.rating==null?copy.guest:p.rating+' Elo';
+   el.querySelector('.arenaSealRank').textContent=p.rank?copy.rank+p.rank:copy.unranked;
+ });
  arenaCancelTimers();const quick=reducedMotion.matches;
  doors.className='';doors.hidden=false;
  // Flush the open position before starting the two sliding shutters.
  void doors.offsetWidth;
- const closeMs=quick?90:610,holdMs=quick?70:180,openMs=quick?90:550;
+ const closeMs=quick?90:610,holdMs=3400,openMs=quick?90:650;
  arenaFrames.push(requestAnimationFrame(()=>doors.classList.add('closing')));
  arenaTimers.push(setTimeout(()=>{
    doors.classList.add('sealed');lobby.hidden=true;
