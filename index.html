@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+ <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/favicon.ico">
 <meta charset="utf-8">
 <!-- Thay content bằng URL HTTPS của máy chủ Node, không thêm dấu / ở cuối. -->
 <meta name="t21-api" content="https://twenty-one-brain.onrender.com">
@@ -2832,12 +2834,10 @@ function showVersus(s){
  });
 }
 function showCinemaIntro(){
- let seen=false;try{seen=sessionStorage.getItem('t21_intro')==='1';}catch(e){}
- if(seen||reducedMotion.matches){showFirstGuide();return;}
- cinematicOverlay('cinemaIntro',2800,el=>{
+ cinematicOverlay('cinemaIntro',reducedMotion.matches?800:2800,el=>{
    const title=document.createElement('div');title.className='cinemaTitle';title.textContent='TWENTY-ONE';el.appendChild(title);
    const line=document.createElement('div');line.className='cinemaLine';el.appendChild(line);
- },()=>{try{sessionStorage.setItem('t21_intro','1');}catch(e){}showFirstGuide();});
+ },()=>{showFirstGuide();});
 }
 
 /* ================= boot ================= */
