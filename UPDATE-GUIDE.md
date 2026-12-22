@@ -15,3 +15,6 @@ npm ci
 npm test
 
 Kiểm thử dùng dữ liệu tạm cục bộ. Việc khóa hướng và toàn màn hình phụ thuộc trình duyệt và thiết bị.
+
+## Âm thanh kết thúc
+Khi kết thúc toàn bộ trận, trò chơi dừng các âm thanh đang phát và đã lên lịch, tắt tiếng thở lặp, rồi phát một lần file universfield-male-death-scream-123078.mp3 đã nhúng trong index.html. Có nút nghe thử trong Cài đặt. Trận mới bật lại âm thanh thông thường.
