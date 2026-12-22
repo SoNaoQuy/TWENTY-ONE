@@ -23,7 +23,7 @@ function effect(r,actor,kind,type){
  if(type)e.type=type;
  (r.fx||(r.fx=[])).push(e);if(r.fx.length>16)r.fx.shift();
 }
-function member(n,account,ipKey){return {ipKey,name:account?account.name:name(n),accountId:account?.id||null,rating:account?.rating??null,token:token(),hp:0,hidden:null,open:[],trumps:[],used:[],shield:0,stood:false,wins:0,dealt:0};}
+function member(n,account,ipKey){return {ipKey,name:account?account.name:name(n),accountId:account?.id||null,rating:account?.rating??null,token:token(),lastSeen:Date.now(),left:false,hp:0,hidden:null,open:[],trumps:[],used:[],shield:0,stood:false,wins:0,dealt:0};}
 function total(p){return (p.hidden||0)+p.open.reduce((a,b)=>a+b,0);}
 function pick(r){const a=r.rules.types;if(!r.rules.sono||!a.length)return null;return {uid:++r.uid,type:a[rand(a.length)]};}
 function round(r){
@@ -34,7 +34,7 @@ function round(r){
  for(const p of r.players)for(let i=0;i<r.rules.sonoPerRound&&p.trumps.length<r.rules.handLimit;i++){const t=pick(r);if(t)p.trumps.push(t);}
  r.phase='turn';touch(r);
 }
-function start(r){r.rankSettled=false;r.rankError=false;r.players.forEach(p=>{p.pose=null;p.hp=r.rules.hp;p.hidden=null;p.open=[];p.trumps=[];p.used=[];p.shield=0;p.stood=false;p.wins=0;p.dealt=0;});r.round=0;r.uid=0;r.presenceVersion=(r.presenceVersion||0)+1;round(r);}
+function start(r){r.rankSettled=false;r.rankError=false;r.forfeit=false;r.players.forEach(p=>{p.lastSeen=Date.now();p.pose=null;p.hp=r.rules.hp;p.hidden=null;p.open=[];p.trumps=[];p.used=[];p.shield=0;p.stood=false;p.wins=0;p.dealt=0;});r.round=0;r.uid=0;r.presenceVersion=(r.presenceVersion||0)+1;round(r);}
 function reason(r,p,o,t){
  switch(t){
  case 'perfect':case 'love':case 'surge':return !!r.deck.length;
@@ -116,7 +116,7 @@ function view(r,i){
  return {id:r.id,version:r.version,presenceVersion:r.presenceVersion||0,
   pose:(()=>{const p=r.players[1-i]?.pose;return p?{...p,age:Date.now()-p.at}:null;})(),
   fx:(r.fx||[]).map(e=>({...e,actor:e.actor===i?0:1})),
-  host:i===0,phase:r.phase,public:r.public,ranked:!!r.ranked,rankError:!!r.rankError,rules:r.rules,
+  host:i===0,forfeit:!!r.forfeit,phase:r.phase,public:r.public,ranked:!!r.ranked,rankError:!!r.rankError,rules:r.rules,
   turn:r.turn===i?0:1,acted:r.acted,round:r.round,goal:r.goal,bet:r.bet,deckCount:r.deck.length,
   removed:r.removed.slice(),result:r.result?{...r.result,winner:r.result.winner<0?-1:r.result.winner===i?0:1,loser:r.result.loser<0?-1:r.result.loser===i?0:1}:null,
   players:order.map((j)=>{const p=r.players[j];return {name:p.name,account:!!p.accountId,rating:p.rating,...(p.accountId?{role:accounts.publicInfo(p.accountId)?.role,rank:accounts.publicInfo(p.accountId)?.rank}:{}),hp:p.hp,max:r.rules.hp,hidden:j===i||revealed?p.hidden:p.hidden===null?null:0,
@@ -125,13 +125,37 @@ function view(r,i){
 }
 function lobbyReset(r){clearTimeout(r.timer);r.phase='lobby';r.turn=0;r.round=0;r.goal=r.rules.goal;r.bet=r.rules.bet;r.deck=[];r.removed=[];r.result=null;r.acted=false;r.streak=0;
  r.players.forEach(p=>Object.assign(p,{hp:r.rules.hp,hidden:null,open:[],trumps:[],used:[],shield:0,stood:false,wins:0,dealt:0}));touch(r);}
+// Keep a finished room available to the remaining player so they can see the result.
+async function leaveRoom(r,i){
+ if(!rooms.has(r.id)||r.players[i]?.left)return;
+ if((r.phase==='turn'||r.phase==='reveal')&&r.players.length===2){
+   // A lethal reveal has already decided the match.
+   if(r.players.some(p=>p.hp<=0))return;
+   clearTimeout(r.timer);r.players[i].left=true;r.players[i].pose=null;
+   r.players[i].hp=0;r.phase='end';r.forfeit=true;
+   r.result={winner:1-i,loser:i,damage:0};
+   await settleRank(r,1-i);touch(r);return;
+ }
+ if(r.phase==='lobby'&&i===1){r.players.pop();touch(r);return;}
+ clearTimeout(r.timer);rooms.delete(r.id);events.emit(r.id);
+}
+const disconnectMs=Math.max(1200,Number(process.env.DISCONNECT_TIMEOUT_MS)||60000);
+const watchdog=setInterval(()=>{
+ const now=Date.now();
+ for(const r of rooms.values()){
+   if(!['turn','reveal'].includes(r.phase)||r.players.length!==2||r.players.some(p=>p.hp<=0))continue;
+   const stale=r.players.map(p=>now-p.lastSeen>disconnectMs);
+   if(stale[0]&&stale[1]){clearTimeout(r.timer);rooms.delete(r.id);events.emit(r.id);}
+   else if(stale[0]||stale[1])leaveRoom(r,stale[0]?0:1).catch(e=>console.error('Lỗi xử lý ngắt kết nối:',e.message));
+ }
+},Math.min(5000,Math.max(500,Math.floor(disconnectMs/3))));watchdog.unref();
 function send(res,status,data){if(res.destroyed||res.writableEnded)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(data===undefined?'':JSON.stringify(data));}
 async function body(req){let s='';for await(const c of req){s+=c;if(s.length>8192)throw Error('Dữ liệu quá lớn.');}return s?JSON.parse(s):{};}
-function auth(req,id){const r=rooms.get(id),t=(req.headers.authorization||'').replace(/^Bearer /,'');if(!r||!t)return null;const i=r.players.findIndex(p=>p.token===t);return i<0?null:{r,i};}
+function auth(req,id){const r=rooms.get(id),t=(req.headers.authorization||'').replace(/^Bearer /,'');if(!r||!t)return null;const i=r.players.findIndex(p=>p.token===t&&!p.left);if(i<0)return null;r.players[i].lastSeen=Date.now();return {r,i};}
 function poll(req,res,r,i,since,pv){
  if(r.version!==since||(r.presenceVersion||0)!==pv){send(res,200,view(r,i));return;}
  const finish=()=>{clearTimeout(timer);events.off(r.id,changed);events.off(r.id+':pose:'+i,changed);res.off('close',close);};
- const changed=()=>{finish();if(!rooms.has(r.id)||!r.players[i])send(res,410,{error:'Phòng đã đóng.'});else send(res,200,view(r,i));};
+ const changed=()=>{finish();if(!rooms.has(r.id)||!r.players[i]||r.players[i].left)send(res,410,{error:'Phòng đã đóng.'});else send(res,200,view(r,i));};
  const close=()=>finish();
  const timer=setTimeout(()=>{finish();send(res,204);},20000);
  events.once(r.id,changed);events.once(r.id+':pose:'+i,changed);res.once('close',close);
@@ -197,15 +221,7 @@ const server=http.createServer(async(req,res)=>{
    motionTouch(r,i);send(res,204);return;
  }
  if(p==='/api/leave'){
-  clearTimeout(r.timer);
-  if(r.phase==='lobby'&&i===1){r.players.pop();touch(r);}
-  else {
-    if(r.ranked&&!r.rankSettled&&(r.phase==='turn'||r.phase==='reveal')&&r.players.length===2){
-      await settleRank(r,1-i);
-    }
-    rooms.delete(r.id);events.emit(r.id);
-  }
-  send(res,200,{ok:true});return;
+  await leaveRoom(r,i);send(res,200,{ok:true});return;
  }
  if(p==='/api/action'){
   if(b.version!==r.version){send(res,409,{error:'Trạng thái đã thay đổi.',state:view(r,i)});return;}
@@ -214,10 +230,11 @@ const server=http.createServer(async(req,res)=>{
    r.starting=true;
    try{
      if(r.ranked){r.players[0].ipKey=accounts.ipKey(req);await accounts.reserveRank(r.players.map(p=>p.accountId),r.players.map(p=>p.ipKey));}
+     if(!rooms.has(r.id)||r.players.length!==2||r.phase!=='lobby')throw Error('Phòng đã thay đổi.');
      start(r);
    }finally{r.starting=false;}
  }
-  else if(b.kind==='rematch'){if(i!==0||r.phase!=='end')throw Error('Chỉ chủ phòng có thể mở ván mới.');lobbyReset(r);}
+  else if(b.kind==='rematch'){if(i!==0||r.phase!=='end'||r.players.some(p=>p.left))throw Error('Chỉ chủ phòng có thể mở ván mới.');lobbyReset(r);}
   else await action(r,i,b);
   send(res,200,{state:view(r,i)});return;
  }

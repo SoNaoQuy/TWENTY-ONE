@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
- <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="alternate icon" href="/favicon.ico">
 <meta charset="utf-8">
 <!-- Thay content bằng URL HTTPS của máy chủ Node, không thêm dấu / ở cuối. -->
 <meta name="t21-api" content="https://twenty-one-brain.onrender.com">
@@ -558,6 +556,22 @@ body.gfx-low .arenaLight::before,body.gfx-low .arenaSeat.self .arenaCardWrap,bod
 .arenaSealName{font:900 clamp(17px,3.2vw,38px)/1.05 var(--ff);overflow-wrap:anywhere;color:#fff}
 .arenaSealMeta,.arenaSealRank{font:700 clamp(11px,1.4vw,17px)/1.2 var(--ff);color:#ddd}
 .arenaSealVs{font:900 clamp(20px,4vw,48px)/1 var(--ff);font-style:italic;color:#fff;text-shadow:0 2px 0 #8b0d20}
+</style>
+<style>
+/* Match the opponent's cards in the table, hand animation and lobby. */
+.card.opp .face.front::after{content:"";position:absolute;inset:0;background:rgba(138,6,18,.19);pointer-events:none}
+#remoteHeldCard .heldFace.rivalBack::after,
+#remoteHeldCard .heldFace.rivalFront::after{content:"";position:absolute;inset:0;border-radius:4px;pointer-events:none}
+#remoteHeldCard .heldFace.rivalBack::after{background:rgba(138,6,18,.38)}
+#remoteHeldCard .heldFace.rivalFront::after{background:rgba(138,6,18,.19)}
+#remoteHeldCard .heldFace{border-color:#a73040}
+.arenaSeat.rival .arenaFace.front{
+ background:radial-gradient(ellipse at 25% 15%,#61212a,#300c13 48%,#14070b 85%);
+ border-color:#a64b56;box-shadow:inset 0 0 0 3px #17080c,inset 0 0 0 4px #a85560,inset 0 0 20px #0009
+}
+.arenaSeat.rival .arenaFace.front::after{border-color:#db929650}
+.arenaSeat.rival .arenaFace.mystery{background:repeating-linear-gradient(45deg,#21090d 0 5px,#370a11 6px 8px,#19080b 9px 14px);border-color:#a64b56}
+.arenaSeat.rival .arenaCardRank{color:#e4bfc3}
 </style>
 </head>
 <body class="menu">
@@ -2786,6 +2800,7 @@ const Net=(()=>{
  let cardKey='';
  function cardStyle(key,type){
    if(cardKey===key)return;cardKey=key;
+   remoteFace.classList.toggle('rivalBack',!type);remoteFace.classList.toggle('rivalFront',!!type);
    remoteFace.style.backgroundImage='url('+(type?(TEX.trump[type]||(TEX.trump[type]=genTrump(type))):TEX.back)+')';
    remoteLabel.textContent=type?T('s_'+type):'';
    remoteFace.style.animation='none';void remoteFace.offsetWidth;remoteFace.style.animation='';
@@ -2930,7 +2945,7 @@ const Net=(()=>{
      else banner(T('bDraw'),T('bDrawD'),'#fff',2200);
    }
    if(s.phase==='end'){
-     Accounts.refresh();endGame();if(s.rankError)$('#eSub').textContent='Không lưu được Elo. Hãy báo quản trị máy chủ.';$('#again').hidden=!s.host;$('#again').textContent='VỀ PHÒNG';
+     Accounts.refresh();endGame();if(s.forfeit)$('#eSub').textContent=s.players[1].hp===0?'Đối thủ đã rời hoặc mất kết nối. Bạn thắng.':'Bạn đã rời trận.';if(s.rankError)$('#eSub').textContent='Không lưu được Elo. Hãy báo quản trị máy chủ.';$('#again').hidden=!s.host||s.forfeit;$('#again').textContent='VỀ PHÒNG';
    }else{$('#end').hidden=true;$('#again').hidden=false;}
  }
  function clear(){
@@ -3223,6 +3238,7 @@ applySettings();
 geom();updateShock(true);
 refreshHUD();
 showCinemaIntro();
+window.addEventListener('pagehide',()=>{if(Net.active())Net.leave();});
 Net.restore();
 Accounts.refresh();
 drawAce();
