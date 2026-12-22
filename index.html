@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
- <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="alternate icon" href="/favicon.ico">
 <meta charset="utf-8">
 <!-- Thay content bằng URL HTTPS của máy chủ Node, không thêm dấu / ở cuối. -->
 <meta name="t21-api" content="https://twenty-one-brain.onrender.com">
@@ -73,7 +71,7 @@ body.gfx-low .handElectric{display:block}
 @media(prefers-reduced-motion:reduce){#heldCard .heldFace,#remoteHeldCard .heldFace{animation:none}}
 @keyframes cardFidget{0%{transform:translateZ(20px) rotateZ(0)}24%{transform:translateZ(48px) rotateZ(55deg)}100%{transform:translateZ(38px) rotateZ(360deg)}}
 @media(prefers-reduced-motion:reduce){.card.fidget .lift{animation:none}}
-#cur{position:fixed;left:0;top:0;width:30px;height:42px;transform-origin:center;z-index:100;pointer-events:none;background-size:100% 100%;border:1px solid #000;border-radius:3px;box-shadow:0 3px 8px #000;will-change:transform}
+#cur{position:fixed;left:0;top:0;width:22px;height:29px;transform-origin:50% 0;z-index:100;pointer-events:none;background:transparent url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2032%22%3E%3Cpath%20d%3D%22M12%201C9%207%202%2011%202%2017a6%206%200%200%200%209%205c-.5%204-2%206-5%208h12c-3-2-4.5-4-5-8a6%206%200%200%200%209-5C22%2011%2015%207%2012%201Z%22%20fill%3D%22%23111%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M12%208%209%2014l3-1%203%201Z%22%20fill%3D%22%23b60820%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;filter:drop-shadow(0 2px 2px #000);will-change:transform}
 body:not(.menu) #cur,body.cur-off #cur,body.menu #arm{display:none}
 body.cur-off,body.cur-off *{cursor:auto!important}
 body.menu.cur-off #arm{display:none}
@@ -892,8 +890,7 @@ function buildTextures(){
    '.face.back{background-image:url('+TEX.back+')}'+
    '.btn,.panel,.pl,.mid,.mode,.segb,.sbox,#mach .mb,#center .plate,.ch,#auds button,.tgl{background-image:'+rustG+'}'+
    '#curtain .pn{background-image:linear-gradient(90deg,rgba(0,0,0,.7),transparent 20%,transparent 80%,rgba(0,0,0,.7)),url('+TEX.rust+')}'+
-   '#grain{background-image:url('+TEX.grain+');background-size:128px 128px}'+
-   '#cur{background-image:url('+TEX.front[1]+')}';
+   '#grain{background-image:url('+TEX.grain+');background-size:128px 128px}';
 }
 
 /* ================= audio ================= */
@@ -1189,7 +1186,7 @@ const arms=[-1,1].map(side=>{
 const ace={x:innerWidth/2,y:innerHeight*.7,angle:0,velocity:0,raf:0,last:0};
 function aceVisible(){return Tut.paused||document.body.classList.contains('settings-open')||(!playing&&SET.cursor);}
 function drawAce(){
-  curEl.style.transform='translate('+ace.x.toFixed(1)+'px,'+ace.y.toFixed(1)+'px) translate(-50%,-50%) rotate('+ace.angle.toFixed(2)+'deg)';
+  curEl.style.transform='translate('+ace.x.toFixed(1)+'px,'+ace.y.toFixed(1)+'px) translate(-50%,0) rotate('+ace.angle.toFixed(2)+'deg)';
 }
 function springAce(now){
   ace.raf=0;if(!aceVisible()){ace.angle=ace.velocity=0;return;}
@@ -2441,9 +2438,17 @@ addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{geom();if(p
 addEventListener('pointerdown',()=>{if(Aud.ctx)Aud.resume();},{passive:true});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
+async function readApiJson(response){
+ const type=response.headers.get('content-type')||'';
+ if(!type.toLowerCase().includes('application/json')){
+   throw Error('Máy chủ trả về trang HTML. Hãy kiểm tra địa chỉ Brain và bản Head trên EdgeOne (HTTP '+response.status+').');
+ }
+ try{return await response.json();}catch(e){throw Error('Phản hồi từ Brain không hợp lệ.');}
+}
+
 /* ================= network rooms ================= */
 const Net=(()=>{
- const apiBase=(document.querySelector('meta[name="t21-api"]')?.content||'').trim().replace(/\/+$/,'');
+ const apiBase=(document.querySelector('meta[name="t21-api"]')?.content||'https://twenty-one-brain.onrender.com').trim().replace(/\/+$/,'');
  function api(path){
    if(apiBase.includes('YOUR-BACKEND'))throw Error('Chủ trang cần điền URL máy chủ Node trong thẻ t21-api.');
    return apiBase+path;
@@ -2541,7 +2546,7 @@ const Net=(()=>{
    if(session)headers.Authorization='Bearer '+session.token;
    const r=await fetch(api(path),{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body),signal,cache:'no-store'});
    if(r.status===204)return null;
-   const data=await r.json();if(!r.ok){const e=Error(data.error||'Không kết nối được.');e.status=r.status;e.state=data.state;throw e;}return data;
+   const data=await readApiJson(r);if(!r.ok){const e=Error(data.error||'Không kết nối được.');e.status=r.status;e.state=data.state;throw e;}return data;
  }
  const url=(p)=>'/api/'+p+'?room='+encodeURIComponent(session.id);
  function showError(e){msg(e.message||'Mất kết nối máy chủ.');}
@@ -2690,7 +2695,7 @@ const Accounts=(()=>{
    if(auth&&tokenValue)headers.Authorization='Bearer '+tokenValue;
    const r=await fetch(Net.endpoint(path),{method:body===undefined?'GET':'POST',headers,
      body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
-   const d=await r.json();if(!r.ok){const e=Error(d.error||'Không kết nối được.');e.status=r.status;throw e;}return d;
+   const d=await readApiJson(r);if(!r.ok){const e=Error(d.error||'Không kết nối được.');e.status=r.status;throw e;}return d;
  }
  function update(){
    $('#accountName').textContent=profile?profile.name+' · '+profile.rating+' Elo':'Khách · Đăng nhập';
