@@ -1,0 +1,13 @@
+{
+  "name": "twenty-one-brain",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TWENTY-ONE multiplayer rooms",
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node test.cjs && node test-features.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
