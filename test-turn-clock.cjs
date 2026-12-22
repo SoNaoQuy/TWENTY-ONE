@@ -19,11 +19,12 @@ const accounts=require('./accounts.cjs'),{server}=require('./server.cjs');
   assert(s.turnDeadline>s.serverNow);const deadline=s.turnDeadline;
   await call('/api/pose?room='+id,{x:.3,y:.5,pose:'spin',card:s.players[0].open[0],spin:1},a.token);
   let other=(await call('/api/state?room='+id+'&since=-1',undefined,b.token)).data;
-  assert.equal(other.pose.card,s.players[0].open[0]);assert.equal(other.players[1].hidden,0);
+  assert.equal(other.pose.card,s.players[0].open[0]);assert.equal(other.players[1].hidden,null);
   await new Promise(r=>setTimeout(r,100));
-  await call('/api/pose?room='+id,{x:.3,y:.5,pose:'spin',card:0,spin:2},a.token);
-  other=(await call('/api/state?room='+id+'&since=-1',undefined,b.token)).data;assert.equal(other.pose.card,0);
-  await call('/api/action?room='+id,{kind:'stand',version:s.version},a.token);
+  s=(await call('/api/action?room='+id,{kind:'hit',version:s.version},a.token)).data.state;
+  await call('/api/pose?room='+id,{x:.3,y:.5,pose:'spin',card:-2,spin:2},a.token);
+  other=(await call('/api/state?room='+id+'&since=-1',undefined,b.token)).data;assert.equal(other.pose.card,-2);
+  
   s=(await call('/api/state?room='+id+'&since=-1',undefined,a.token)).data;
   assert.equal(s.turnDeadline,deadline);
   s=(await act(a.token,'pass',s.version)).data.state;assert.equal(s.turn,1);assert(s.turnDeadline>=deadline);
