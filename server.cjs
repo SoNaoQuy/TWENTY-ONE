@@ -23,7 +23,7 @@ function effect(r,actor,kind,type){
  if(type)e.type=type;
  (r.fx||(r.fx=[])).push(e);if(r.fx.length>16)r.fx.shift();
 }
-function member(n,account){return {name:account?account.name:name(n),accountId:account?.id||null,rating:account?.rating??null,token:token(),hp:0,hidden:null,open:[],trumps:[],used:[],shield:0,stood:false,wins:0,dealt:0};}
+function member(n,account,ipKey){return {ipKey,name:account?account.name:name(n),accountId:account?.id||null,rating:account?.rating??null,token:token(),hp:0,hidden:null,open:[],trumps:[],used:[],shield:0,stood:false,wins:0,dealt:0};}
 function total(p){return (p.hidden||0)+p.open.reduce((a,b)=>a+b,0);}
 function pick(r){const a=r.rules.types;if(!r.rules.sono||!a.length)return null;return {uid:++r.uid,type:a[rand(a.length)]};}
 function round(r){
@@ -119,7 +119,7 @@ function view(r,i){
   host:i===0,phase:r.phase,public:r.public,ranked:!!r.ranked,rankError:!!r.rankError,rules:r.rules,
   turn:r.turn===i?0:1,acted:r.acted,round:r.round,goal:r.goal,bet:r.bet,deckCount:r.deck.length,
   removed:r.removed.slice(),result:r.result?{...r.result,winner:r.result.winner<0?-1:r.result.winner===i?0:1,loser:r.result.loser<0?-1:r.result.loser===i?0:1}:null,
-  players:order.map((j)=>{const p=r.players[j];return {name:p.name,account:!!p.accountId,rating:p.rating,hp:p.hp,max:r.rules.hp,hidden:j===i||revealed?p.hidden:p.hidden===null?null:0,
+  players:order.map((j)=>{const p=r.players[j];return {name:p.name,account:!!p.accountId,rating:p.rating,...(p.accountId?{role:accounts.publicInfo(p.accountId)?.role,rank:accounts.publicInfo(p.accountId)?.rank}:{}),hp:p.hp,max:r.rules.hp,hidden:j===i||revealed?p.hidden:p.hidden===null?null:0,
    open:p.open.slice(),trumps:j===i?p.trumps.map(t=>({...t})):Array.from({length:p.trumps.length},(_,k)=>({uid:-1-k,type:'shield'})),
    used:p.used.slice(),shield:p.shield,stood:p.stood,wins:p.wins,dealt:p.dealt};})};
 }
@@ -157,7 +157,7 @@ const server=http.createServer(async(req,res)=>{
  }
  if(!p.startsWith('/api/')){send(res,404,{error:'Không tìm thấy.'});return;}
  if(req.method==='POST'&&p!=='/api/pose'){
-  const ip=req.socket.remoteAddress,now=Date.now(),l=limits.get(ip)||{at:now,n:0};if(now-l.at>60000){l.at=now;l.n=0;}l.n++;limits.set(ip,l);
+  const ip=accounts.clientIp(req),now=Date.now(),l=limits.get(ip)||{at:now,n:0};if(now-l.at>60000){l.at=now;l.n=0;}l.n++;limits.set(ip,l);
   if(l.n>180){send(res,429,{error:'Thao tác quá nhanh.'});return;}
  }
  if(await accounts.handle(req,res,p,body,send))return;
@@ -169,7 +169,7 @@ const server=http.createServer(async(req,res)=>{
   const account=b.accountToken?accounts.identify(b.accountToken):null;
   if(b.accountToken&&!account)throw Error('Phiên đăng nhập hết hạn.');
   if(b.ranked&&!account)throw Error('Cần đăng nhập để tạo phòng xếp hạng.');
-  const r={id:code(),players:[member(b.name,account)],ranked:b.ranked===true,rankSettled:false,rules:rules(b.rules),public:b.public!==false,phase:'lobby',version:0,updated:Date.now(),round:0,turn:0,deck:[],removed:[],result:null,bet:1,goal:21,acted:false,uid:0};
+  const r={id:code(),players:[member(b.name,account,accounts.ipKey(req))],ranked:b.ranked===true,rankSettled:false,rules:rules(b.rules),public:b.public!==false,phase:'lobby',version:0,updated:Date.now(),round:0,turn:0,deck:[],removed:[],result:null,bet:1,goal:21,acted:false,uid:0};
   rooms.set(r.id,r);touch(r);send(res,200,{token:r.players[0].token,state:view(r,0)});return;
  }
  if(p==='/api/join'&&req.method==='POST'){
@@ -178,7 +178,7 @@ const server=http.createServer(async(req,res)=>{
   const account=b.accountToken?accounts.identify(b.accountToken):null;
   if(b.accountToken&&!account)throw Error('Phiên đăng nhập hết hạn.');
   if(r.ranked&&(!account||account.id===r.players[0].accountId))throw Error('Phòng xếp hạng cần hai tài khoản khác nhau.');
-  r.players.push(member(b.name,account));touch(r);send(res,200,{token:r.players[1].token,state:view(r,1)});return;
+  r.players.push(member(b.name,account,accounts.ipKey(req)));touch(r);send(res,200,{token:r.players[1].token,state:view(r,1)});return;
  }
  const id=String(u.searchParams.get('room')||'').toUpperCase(),a=auth(req,id);
  if(!a){send(res,401,{error:'Phiên phòng không hợp lệ.'});return;}
@@ -209,7 +209,14 @@ const server=http.createServer(async(req,res)=>{
  }
  if(p==='/api/action'){
   if(b.version!==r.version){send(res,409,{error:'Trạng thái đã thay đổi.',state:view(r,i)});return;}
-  if(b.kind==='start'){if(i!==0||r.phase!=='lobby'||r.players.length!==2)throw Error('Chủ phòng chỉ có thể bắt đầu khi đủ hai người.');start(r);}
+  if(b.kind==='start'){
+   if(i!==0||r.phase!=='lobby'||r.players.length!==2||r.starting)throw Error('Chủ phòng chỉ có thể bắt đầu khi đủ hai người.');
+   r.starting=true;
+   try{
+     if(r.ranked){r.players[0].ipKey=accounts.ipKey(req);await accounts.reserveRank(r.players.map(p=>p.accountId),r.players.map(p=>p.ipKey));}
+     start(r);
+   }finally{r.starting=false;}
+ }
   else if(b.kind==='rematch'){if(i!==0||r.phase!=='end')throw Error('Chỉ chủ phòng có thể mở ván mới.');lobbyReset(r);}
   else await action(r,i,b);
   send(res,200,{state:view(r,i)});return;

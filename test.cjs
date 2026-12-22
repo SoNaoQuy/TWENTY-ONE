@@ -1,11 +1,13 @@
 'use strict';
 const assert=require('node:assert/strict');
+const os=require('node:os'),fs=require('node:fs'),path=require('node:path');
+const testDir=fs.mkdtempSync(path.join(os.tmpdir(),'t21-basic-'));process.env.DATA_DIR=testDir;
 delete process.env.DATABASE_URL;
 delete process.env.RENDER;
 const accounts=require('./accounts.cjs');
 const {server}=require('./server.cjs');
 (async()=>{
- await accounts.init();
+ await accounts.init();process.on('exit',()=>fs.rmSync(testDir,{recursive:true,force:true}));
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
  async function call(p,body,token){const r=await fetch(base+p,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,data:r.status===204?null:await r.json()};}
  try{

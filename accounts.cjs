@@ -24,6 +24,11 @@ async function init(){
    console.log('Lưu tài khoản bằng JSON cục bộ.');
  }
  ready=true;
+ // Pin an existing account once. New registrations never acquire OWNER by name.
+ if(!db.ownerInitialized){
+   const owner=db.users.find(u=>u.name.toLowerCase()==='sonaoquy');
+   db.ownerId=owner?.id||null;db.ownerInitialized=true;await save();
+ }
 }
 function save(){
  if(!ready||storageFailed)return Promise.reject(Error('Kho tài khoản chưa sẵn sàng.'));
@@ -46,7 +51,37 @@ function identify(t){
  const s=db.sessions.find(s=>s.hash===hash(t)&&s.expires>Date.now());
  return s?db.users.find(u=>u.id===s.userId)||null:null;
 }
-function profile(u){return u?{name:u.name,rating:u.rating,wins:u.wins,losses:u.losses,draws:u.draws}:null;}
+function role(u){return u&&u.id===(process.env.OWNER_ACCOUNT_ID||db.ownerId)?'OWNER':null;}
+function rankedUsers(){return db.users.filter(u=>u.wins+u.losses+u.draws>0).sort((a,b)=>b.rating-a.rating||b.wins-a.wins||a.name.localeCompare(b.name));}
+function profile(u){
+ if(!u)return null;
+ const index=rankedUsers().findIndex(x=>x.id===u.id);
+ return {name:u.name,rating:u.rating,wins:u.wins,losses:u.losses,draws:u.draws,role:role(u),rank:index<0?null:index+1};
+}
+function publicInfo(id){return profile(db.users.find(u=>u.id===id));}
+const net=require('node:net');
+function clientIp(req){
+ // Render supplies X-Forwarded-For. Use the last valid hop appended by the ingress.
+ if(process.env.RENDER||process.env.TRUST_PROXY==='1'){
+   const hops=String(req.headers['x-forwarded-for']||'').split(',').map(x=>x.trim()).filter(x=>net.isIP(x));
+   if(hops.length)return hops.at(-1).replace(/^::ffff:/,'');
+ }
+ return String(req.socket.remoteAddress||'').replace(/^::ffff:/,'');
+}
+const ipSecret=process.env.RANK_IP_SECRET||databaseUrl||crypto.randomBytes(32).toString('hex');
+function ipKey(req){const ip=clientIp(req);return ip?crypto.createHmac('sha256',ipSecret).update(ip).digest('hex'):null;}
+async function reserveRank(ids,keys){
+ if(ids.length!==2||ids.some(x=>!x)||ids[0]===ids[1]||keys.some(x=>!x))throw Error('Cần hai tài khoản và địa chỉ mạng hợp lệ.');
+ if(keys[0]===keys[1])throw Error('Hai người cùng IP không thể đấu xếp hạng.');
+ const now=Date.now(),day=86400000;
+ db.rankIps=(db.rankIps||[]).filter(x=>now-x.at<day);
+ db.rankPairs=(db.rankPairs||[]).filter(x=>now-x.at<day);
+ for(let i=0;i<2;i++)if(db.rankIps.some(x=>x.key===keys[i]&&x.id!==ids[i]))throw Error('IP này đã dùng tài khoản khác để đấu xếp hạng trong 24 giờ.');
+ const pair=ids.slice().sort().join(':');
+ if(db.rankPairs.filter(x=>x.pair===pair).length>=3)throw Error('Hai tài khoản đã đấu xếp hạng với nhau 3 lần trong 24 giờ.');
+ for(let i=0;i<2;i++)if(!db.rankIps.some(x=>x.key===keys[i]&&x.id===ids[i]))db.rankIps.push({key:keys[i],id:ids[i],at:now});
+ db.rankPairs.push({pair,at:now});await save();
+}
 async function session(u){
  const token=crypto.randomBytes(32).toString('hex');
  db.sessions=db.sessions.filter(s=>s.expires>Date.now());
@@ -58,8 +93,7 @@ async function session(u){
 const attempts=new Map();
 async function handle(req,res,p,body,send){
  if(p==='/api/leaderboard'&&req.method==='GET'){
-   const list=db.users.filter(u=>u.wins+u.losses+u.draws>0)
-     .sort((a,b)=>b.rating-a.rating||b.wins-a.wins||a.name.localeCompare(b.name)).slice(0,50).map(profile);
+   const list=rankedUsers().slice(0,50).map(profile);
    send(res,200,list);return true;
  }
  if(!p.startsWith('/api/account/'))return false;
@@ -73,7 +107,7 @@ async function handle(req,res,p,body,send){
  if(!['/api/account/register','/api/account/login'].includes(p)||req.method!=='POST'){
    send(res,404,{error:'Không tìm thấy.'});return true;
  }
- const ip=process.env.TRUST_PROXY==='1'?(String(req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress):req.socket.remoteAddress;
+ const ip=clientIp(req);
  const now=Date.now(),a=attempts.get(ip)||{at:now,n:0};
  if(now-a.at>60000){a.at=now;a.n=0;}a.n++;attempts.set(ip,a);
  if(a.n>15){send(res,429,{error:'Thử lại sau một phút.'});return true;}
@@ -107,4 +141,4 @@ async function settle(players,winner){
  }
 }
 setInterval(()=>{const now=Date.now();for(const [ip,a] of attempts)if(now-a.at>120000)attempts.delete(ip);},60000).unref();
-module.exports={init,handle,identify,profile,settle};
+module.exports={init,handle,identify,profile,publicInfo,ipKey,clientIp,reserveRank,settle};

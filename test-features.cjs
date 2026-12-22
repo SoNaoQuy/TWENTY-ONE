@@ -3,13 +3,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'t21-test-'));process.env.DATA_DIR=dir;
 delete process.env.DATABASE_URL;
 delete process.env.RENDER;
+process.env.TRUST_PROXY='1';
 const accounts=require('./accounts.cjs');
 const {server}=require('./server.cjs');
 (async()=>{
  await accounts.init();
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
  const call=async(p,b,t,signal)=>{const r=await fetch(base+p,{method:b===undefined?'GET':'POST',
-   headers:{...(b===undefined?{}:{'Content-Type':'application/json'}),...(t?{Authorization:'Bearer '+t}:{})},
+   headers:{'X-Forwarded-For':p==='/api/join'&&b?.accountToken&&b.accountToken!==globalThis.hostToken?'198.51.100.2':'198.51.100.1',...(b===undefined?{}:{'Content-Type':'application/json'}),...(t?{Authorization:'Bearer '+t}:{})},
    body:b===undefined?undefined:JSON.stringify(b),signal});
    return {status:r.status,data:r.status===204?null:await r.json()};};
  try{
@@ -21,6 +22,7 @@ const {server}=require('./server.cjs');
  const host=(await call('/api/create',{ranked:true,accountToken:a.token})).data,id=host.state.id;
  assert.equal((await call('/api/join',{id,name:'Guest'})).status,400);
  assert.equal((await call('/api/join',{id,accountToken:a.token})).status,400);
+ globalThis.hostToken=a.token;
  const guest=(await call('/api/join',{id,accountToken:b.token})).data;
  let st=(await call('/api/action?room='+id,{kind:'start',version:guest.state.version},host.token)).data.state;
  assert(st.ranked);assert.equal(st.players[1].hidden,0);
