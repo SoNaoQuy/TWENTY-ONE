@@ -238,7 +238,10 @@ const server=http.createServer(async(req,res)=>{
    player.lastPoseAt=now;
    let card=null;
    if(b.pose==='spin'){
-     if(b.card===0&&player.hidden!==null)card=0;
+     if(Number.isInteger(b.card)&&b.card<=-1000&&b.card>=-1004){
+       const k=-b.card-1000;if(player.trumps[k])card=-1000-k;
+     }
+     else if(b.card===0&&player.hidden!==null)card=0;
      else if(Number.isInteger(b.card)&&b.card>0&&player.open.includes(b.card)&&
        r.faceUp?.has(b.card))card=b.card;
      else if(Number.isInteger(b.card)&&b.card<0){

@@ -18,3 +18,9 @@ Kiểm thử dùng dữ liệu tạm cục bộ. Việc khóa hướng và toàn
 
 ## Âm thanh kết thúc
 Khi kết thúc toàn bộ trận, trò chơi dừng các âm thanh đang phát và đã lên lịch, tắt tiếng thở lặp, rồi phát một lần file universfield-male-death-scream-123078.mp3 đã nhúng trong index.html. Có nút nghe thử trong Cài đặt. Trận mới bật lại âm thanh thông thường.
+
+## Âm thanh bài
+- File oxidvideos-placing-poker-chips-522521.mp3 được nhúng cho phát, rút, đặt, chọn và di chuyển bài số/Sono.
+- File freesound_community-shuffle-cards-46455.mp3 được nhúng cho thao tác xoay.
+- Chuyển sang lá khác bắt đầu lại hoạt ảnh và âm xoay cho lá mới. Multiplayer đồng bộ tư thế xoay Sono bằng thông tin ẩn.
+- Cập nhật cả Head và Brain từ gói này. Render cần bản server.cjs mới để đồng bộ xoay Sono.
