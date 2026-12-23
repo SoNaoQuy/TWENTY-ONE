@@ -1,4 +1,5 @@
 'use strict';
+process.env.MATCH_START_DELAY_MS='0';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 delete process.env.DATABASE_URL;delete process.env.RENDER;
 const {rules,reason,use,action,view,round,resolve,TYPES}=require('./server.cjs');

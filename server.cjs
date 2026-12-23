@@ -7,7 +7,8 @@ const rooms=new Map(), events=new EventEmitter();events.setMaxListeners(0);
 const rand=n=>crypto.randomInt(n);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 const number=(x,d,min,max)=>Number.isFinite(Number(x))?Math.max(min,Math.min(max,Math.round(Number(x)))):d;
-function rules(x={}){if(!x||x.preset==='classic')x={};return {
+function rules(x={}){const device=x?.device==='saw'?'saw':'electric';if(!x||x.preset==='classic')x={};return {
+ device,
  hp:number(x.hp??5,5,3,20),bet:number(x.bet??1,1,1,10),goal:number(x.goal??21,21,15,35),
  minDamage:number(x.minDamage??1,1,0,5),sonoPerRound:number(x.sonoPerRound??1,1,0,3),
  handLimit:number(x.handLimit??5,5,1,5),sono:x.sono!==false,
@@ -36,12 +37,12 @@ function pick(r){const a=r.rules.types;if(!r.rules.sono||!a.length)return null;r
 // The server owns the deadline. Pointer movement and Sono selection never extend it.
 const turnMs=Math.max(1200,Number(process.env.TURN_TIMEOUT_MS)||60000);
 function beginTurn(r){
- clearTimeout(r.turnTimer);r.deadline=Date.now()+turnMs;
+ clearTimeout(r.turnTimer);const delay=Math.max(0,(r.readyAt||0)-Date.now());r.deadline=Date.now()+delay+turnMs;
  const deadline=r.deadline;
  r.turnTimer=setTimeout(()=>{
    if(r.phase==='turn'&&r.deadline===deadline)
      leaveRoom(r,r.turn,'timeout').catch(e=>console.error('Lỗi hết giờ:',e.message));
- },turnMs);
+ },turnMs+delay);
  r.turnTimer.unref();
 }
 function stopTurn(r){clearTimeout(r.turnTimer);r.deadline=null;}
@@ -182,7 +183,7 @@ async function leaveRoom(r,i,reason='leave'){
    // A lethal reveal has already decided the match.
    if(r.players.some(p=>p.hp<=0))return;
    stopTurn(r);clearTimeout(r.timer);r.players[i].left=true;r.players[i].pose=null;
-   r.players[i].hp=0;r.phase='end';r.forfeit=true;r.forfeitReason=reason;
+   r.players[i].hp=0;r.phase='end';r.forfeit=true;r.forfeitReason=reason;effect(r,i,'verdict');
    r.result={winner:1-i,loser:i,damage:0};
    await settleRank(r,1-i);touch(r);return;
  }
@@ -254,7 +255,7 @@ const server=http.createServer(async(req,res)=>{
   const account=b.accountToken?accounts.identify(b.accountToken):null;
   if(b.accountToken&&!account)throw Error('Phiên đăng nhập hết hạn.');
   if(b.ranked&&!account)throw Error('Cần đăng nhập để tạo phòng xếp hạng.');
-  const r={id:code(),capacity:b.ranked?2:number(b.capacity??2,2,2,4),players:[member(b.name,account,accounts.ipKey(req))],ranked:b.ranked===true,rankSettled:false,rules:rules(b.ranked?{preset:'classic'}:b.rules),public:b.public!==false,phase:'lobby',version:0,updated:Date.now(),round:0,turn:0,deck:[],removed:[],result:null,bet:1,goal:21,acted:false,uid:0};
+  const r={id:code(),capacity:b.ranked?2:number(b.capacity??2,2,2,4),players:[member(b.name,account,accounts.ipKey(req))],ranked:b.ranked===true,rankSettled:false,rules:rules(b.ranked?{preset:'classic',device:b.rules?.device}:b.rules),public:b.public!==false,phase:'lobby',version:0,updated:Date.now(),round:0,turn:0,deck:[],removed:[],result:null,bet:1,goal:21,acted:false,uid:0};
   rooms.set(r.id,r);touch(r);send(res,200,{token:r.players[0].token,state:view(r,0)});return;
  }
  if(p==='/api/join'&&req.method==='POST'){
@@ -298,6 +299,7 @@ const server=http.createServer(async(req,res)=>{
   await leaveRoom(r,i);send(res,200,{ok:true});return;
  }
  if(p==='/api/action'){
+  if(b.kind!=='start'&&r.readyAt>Date.now())throw Error('Đang mở cửa vào bàn chơi.');
   if(b.version!==r.version){send(res,409,{error:'Trạng thái đã thay đổi.',state:view(r,i)});return;}
   if(b.kind==='start'){
    if(i!==0||r.phase!=='lobby'||r.players.length!==(r.capacity||2)||r.starting)throw Error('Chủ phòng chỉ có thể bắt đầu khi phòng đủ người.');
@@ -305,6 +307,7 @@ const server=http.createServer(async(req,res)=>{
    try{
      if(r.ranked){r.players[0].ipKey=accounts.ipKey(req);await accounts.reserveRank(r.players.map(p=>p.accountId),r.players.map(p=>p.ipKey));}
      if(!rooms.has(r.id)||r.players.length!==(r.capacity||2)||r.phase!=='lobby')throw Error('Phòng đã thay đổi.');
+     r.readyAt=Date.now()+Math.max(0,Number(process.env.MATCH_START_DELAY_MS??4700));
      if(r.capacity>2)party.start(r);else start(r);
    }finally{r.starting=false;}
  }

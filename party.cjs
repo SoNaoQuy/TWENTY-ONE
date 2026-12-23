@@ -79,7 +79,7 @@ module.exports=function createParty({beginTurn,stopTurn,touch,shuffle,pick,reaso
  }
  async function leave(r,i,why){
    const p=r.players[i];if(!p||p.left)return;
-   p.left=true;p.hp=0;p.pose=null;p.skip=false;
+   p.left=true;p.hp=0;p.pose=null;p.skip=false;effect(r,i,'verdict');
    if(finish(r))return;
    if(r.phase==='turn'&&r.turn===i)advance(r,i);else touch(r);
  }

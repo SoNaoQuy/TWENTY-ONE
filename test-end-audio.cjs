@@ -1,4 +1,5 @@
 'use strict';
+process.env.MATCH_START_DELAY_MS='0';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync(__dirname+'/index.html','utf8');
 const start=html.indexOf('const Aud={'),end=html.indexOf('\n};',start)+3;

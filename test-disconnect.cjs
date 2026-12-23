@@ -1,4 +1,5 @@
 'use strict';
+process.env.MATCH_START_DELAY_MS='0';
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'t21-disconnect-'));
 process.env.DATA_DIR=dir;process.env.DISCONNECT_TIMEOUT_MS='1800';delete process.env.DATABASE_URL;delete process.env.RENDER;

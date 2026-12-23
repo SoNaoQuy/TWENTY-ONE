@@ -1,4 +1,5 @@
 'use strict';
+process.env.MATCH_START_DELAY_MS='0';
 const assert=require('node:assert/strict');
 const os=require('node:os'),fs=require('node:fs'),path=require('node:path');
 const testDir=fs.mkdtempSync(path.join(os.tmpdir(),'t21-basic-'));process.env.DATA_DIR=testDir;
