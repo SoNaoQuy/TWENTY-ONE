@@ -2,7 +2,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {EventEmitter}=require('node:events');
 const accounts=require('./accounts.cjs');
-const TYPES=['perfect','return','remove','swap','oneup','twoup','shield','goal17','goal24','love','reroll','steal','echo','tax','surge','recycle','goal20','strike','skip','reclaim','insulate'];
+const TYPES=['perfect','return','remove','swap','oneup','twoup','shield','goal17','goal24','love','reroll','steal','echo','tax','surge','recycle','goal20','strike','skip','reclaim','insulate','heal','retreat','ace'];
 const rooms=new Map(), events=new EventEmitter();events.setMaxListeners(0);
 const rand=n=>crypto.randomInt(n);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -25,7 +25,13 @@ function effect(r,actor,kind,type){
  (r.fx||(r.fx=[])).push(e);if(r.fx.length>16)r.fx.shift();
 }
 function member(n,account,ipKey){return {ipKey,name:account?account.name:name(n),accountId:account?.id||null,rating:account?.rating??null,token:token(),lastSeen:Date.now(),left:false,hp:0,hidden:null,open:[],trumps:[],used:[],shield:0,fullShields:0,insulated:false,skip:false,stood:false,wins:0,dealt:0};}
-function total(p){return (p.hidden||0)+p.open.reduce((a,b)=>a+b,0);}
+const cardValue=(v,high)=>high&&v===1?11:(v||0);
+function total(p){return cardValue(p.hidden,p.aceHigh)+p.open.reduce((a,b)=>a+cardValue(b,p.aceHigh),0);}
+function retreatIndex(p,goal){
+ let best=-1,score=-Infinity;
+ for(let i=0;i<p.open.length;i++){const n=total(p)-cardValue(p.open[i],p.aceHigh);if(n<=goal&&n>score){best=i;score=n;}}
+ return total(p)>goal?best:-1;
+}
 function pick(r){const a=r.rules.types;if(!r.rules.sono||!a.length)return null;return {uid:++r.uid,type:a[rand(a.length)]};}
 // The server owns the deadline. Pointer movement and Sono selection never extend it.
 const turnMs=Math.max(1200,Number(process.env.TURN_TIMEOUT_MS)||60000);
@@ -43,12 +49,12 @@ function round(r){
  r.round++;r.turn=(r.round-1)%2;r.goal=r.rules.goal;r.bet=r.rules.bet;r.removed=[];r.streak=0;r.acted=false;r.result=null;
  r.deck=shuffle(Array.from({length:11},(_,i)=>i+1));
  r.faceUp=new Set();r.presenceVersion=(r.presenceVersion||0)+1;
- for(const p of r.players){p.hidden=null;p.open=[];p.used=[];p.shield=0;p.fullShields=0;p.insulated=false;p.skip=false;p.stood=false;p.pose=null;}
+ for(const p of r.players){p.hidden=null;p.open=[];p.used=[];p.aceHigh=false;p.shield=0;p.fullShields=0;p.insulated=false;p.skip=false;p.stood=false;p.pose=null;}
  for(const p of r.players){const v=r.deck.pop();p.open.push(v);r.faceUp.add(v);}
  for(const p of r.players)for(let i=0;i<r.rules.sonoPerRound&&p.trumps.length<r.rules.handLimit;i++){const t=pick(r);if(t)p.trumps.push(t);}
  r.phase='turn';beginTurn(r);touch(r);
 }
-function start(r){r.rankSettled=false;r.rankError=false;r.forfeit=false;r.forfeitReason=null;r.players.forEach(p=>{p.lastSeen=Date.now();p.pose=null;p.hp=r.rules.hp;p.hidden=null;p.open=[];p.trumps=[];p.used=[];p.shield=0;p.stood=false;p.wins=0;p.dealt=0;});r.round=0;r.uid=0;r.presenceVersion=(r.presenceVersion||0)+1;round(r);}
+function start(r){r.players.forEach(p=>{if(p.accountId)p.rating=accounts.publicInfo(p.accountId)?.rating??p.rating;});r.rankSettled=false;r.rankError=false;r.forfeit=false;r.forfeitReason=null;r.players.forEach(p=>{p.lastSeen=Date.now();p.pose=null;p.hp=r.rules.hp;p.hidden=null;p.open=[];p.trumps=[];p.used=[];p.shield=0;p.stood=false;p.wins=0;p.dealt=0;});r.round=0;r.uid=0;r.presenceVersion=(r.presenceVersion||0)+1;round(r);}
 function reason(r,p,o,t){
  switch(t){
  case 'perfect':case 'love':case 'surge':return !!r.deck.length;
@@ -59,6 +65,9 @@ function reason(r,p,o,t){
  case 'steal':return o.shield>0;
  case 'tax':return r.bet>0;
  case 'strike':return p.hp>0&&o.hp>0;
+ case 'heal':return p.hp<r.rules.hp;
+ case 'retreat':return retreatIndex(p,r.goal)>=0;
+ case 'ace':return !p.aceHigh;
  case 'reclaim':return false;
  case 'insulate':return !p.insulated;
  case 'skip':return !o.skip;
@@ -78,16 +87,19 @@ function use(r,p,o,t){
  case 'swap':{const a=p.open.pop(),b=o.open.pop();p.open.push(b);o.open.push(a);break;}
  case 'oneup':r.bet=Math.min(99,r.bet+1);break;
  case 'twoup':r.bet=Math.min(99,r.bet+2);break;
- case 'shield':p.shield++;p.fullShields++;break;
+ case 'shield':p.shield++;break;
  case 'goal17':r.goal=17;break;
  case 'goal24':r.goal=24;break;
  case 'goal20':r.goal=20;break;
  case 'love':o.open.push(r.deck.pop());break;
  case 'reroll':{const old=p.open.pop();r.faceUp?.delete(old);const v=r.deck.splice(rand(r.deck.length),1)[0];r.deck.splice(rand(r.deck.length+1),0,old);p.open.push(v);break;}
- case 'steal':p.shield+=o.shield;p.fullShields+=o.fullShields||0;o.shield=0;o.fullShields=0;break;
+ case 'steal':p.shield+=o.shield;o.shield=0;o.fullShields=0;break;
  case 'echo':p.shield+=2;break;
  case 'tax':r.bet=Math.max(0,r.bet-1);break;
  case 'strike':if(p.shield>0){p.shield--;if(p.fullShields>0)p.fullShields--;}else p.hp--;o.hp--;p.dealt++;break;
+ case 'heal':p.hp=Math.min(r.rules.hp,p.hp+1+p.shield);p.shield=0;p.fullShields=0;break;
+ case 'retreat':{const k=retreatIndex(p,r.goal);if(k>=0)r.removed.push(...p.open.splice(k,1));break;}
+ case 'ace':r.players.forEach(q=>q.aceHigh=true);break;
  case 'skip':o.skip=true;break;
  case 'insulate':p.insulated=true;break;
  case 'surge':for(let i=0;i<2&&r.deck.length;i++)o.open.push(r.deck.pop());break;
@@ -102,7 +114,7 @@ async function settleRank(r,w){
 }
 async function resolve(r){
  stopTurn(r);r.phase='reveal';const w=winner(r);let damage=0,loser=-1;
- if(w>=0){loser=1-w;const p=r.players[loser];damage=p.insulated||p.fullShields>0||r.bet===0?0:Math.max(0,Math.max(r.rules.minDamage,r.bet)-p.shield);
+ if(w>=0){loser=1-w;const p=r.players[loser];damage=p.insulated||r.bet===0?0:Math.max(0,Math.max(r.rules.minDamage,r.bet)-p.shield);
  const actual=Math.min(p.hp,damage);p.hp-=actual;r.players[w].wins++;r.players[w].dealt+=actual;}
  r.result={winner:w,loser,damage};if(loser>=0&&damage>0)effect(r,loser,'shock');
  if(r.ranked&&r.players.some(p=>p.hp<=0)&&!r.rankSettled){
@@ -124,7 +136,10 @@ async function action(r,i,a){
    r.acted=false;if(r.streak>=2){await resolve(r);return;}const next=1-i;if(o.skip){o.skip=false;effect(r,next,'skip');r.turn=i;}else r.turn=next;beginTurn(r);touch(r);return;
  }
  if(r.acted)throw Error('Bạn đã hành động trong lượt này.');
- if(a.kind==='hit'){if(!r.deck.length)throw Error('Nọc đã hết.');p.open.push(r.deck.pop());effect(r,i,'draw');r.streak=0;r.players.forEach(q=>q.stood=false);r.acted=true;}
+ if(a.kind==='discard'){
+   const n=p.trumps.findIndex(t=>t.uid===a.uid);if(n<0)throw Error('Không có lá Sono này.');
+   p.trumps.splice(n,1);p.used.push('discard');effect(r,i,'discard');
+ }else if(a.kind==='hit'){if(!r.deck.length)throw Error('Nọc đã hết.');p.open.push(r.deck.pop());effect(r,i,'draw');r.streak=0;r.players.forEach(q=>q.stood=false);r.acted=true;}
  else if(a.kind==='stand'){effect(r,i,'stand');p.stood=true;r.streak++;r.acted=true;}
  else if(a.kind==='sono'){
    const n=p.trumps.findIndex(t=>t.uid===a.uid);if(n<0)throw Error('Không có lá Sono này.');
@@ -142,15 +157,18 @@ async function action(r,i,a){
  }else throw Error('Hành động không hợp lệ.');
  touch(r);
 }
+const party=require('./party.cjs')({beginTurn,stopTurn,touch,shuffle,pick,reason,use,total,effect});
 function view(r,i){
+ if(r.capacity>2)return party.view(r,i);
  const order=[i,1-i].filter(j=>r.players[j]),revealed=r.phase==='reveal'||r.phase==='end';
  return {id:r.id,version:r.version,presenceVersion:r.presenceVersion||0,
   pose:(()=>{const p=r.players[1-i]?.pose;return p?{...p,age:Date.now()-p.at}:null;})(),
   fx:(r.fx||[]).map(e=>({...e,actor:e.actor===i?0:1})),
   publicCards:r.rules.visibility==='open'?[...new Set([...r.players.flatMap(p=>p.open),...r.removed])]:[...(r.faceUp||[])],host:i===0,forfeit:!!r.forfeit,forfeitReason:r.forfeitReason||null,serverNow:Date.now(),turnDeadline:r.deadline||null,phase:r.phase,public:r.public,ranked:!!r.ranked,rankError:!!r.rankError,rules:r.rules,
-  turn:r.turn===i?0:1,acted:r.acted,round:r.round,goal:r.goal,bet:r.bet,deckCount:r.deck.length,
+  aceHigh:!!r.players[i]?.aceHigh,turn:r.turn===i?0:1,acted:r.acted,round:r.round,goal:r.goal,bet:r.bet,deckCount:r.deck.length,
   removed:r.removed.map((v,k)=>revealed||r.faceUp?.has(v)?v:-200-k),result:r.result?{...r.result,winner:r.result.winner<0?-1:r.result.winner===i?0:1,loser:r.result.loser<0?-1:r.result.loser===i?0:1}:null,
-  players:order.map((j)=>{const p=r.players[j];return {name:p.name,account:!!p.accountId,rating:p.rating,...(p.accountId?{role:accounts.publicInfo(p.accountId)?.role,rank:accounts.publicInfo(p.accountId)?.rank}:{}),hp:p.hp,max:r.rules.hp,hidden:j===i||revealed||r.rules.visibility==='open'?p.hidden:p.hidden===null?null:0,
+  players:order.map((j)=>{const p=r.players[j];return {name:p.name,account:!!p.accountId,rating:p.accountId?(accounts.publicInfo(p.accountId)?.rating??p.rating):p.rating,
+   ratingDelta:r.ranked&&r.rankSettled&&!r.rankError&&p.accountId?(accounts.publicInfo(p.accountId)?.rating??p.rating)-p.rating:null,...(p.accountId?{role:accounts.publicInfo(p.accountId)?.role,rank:accounts.publicInfo(p.accountId)?.rank}:{}),hp:p.hp,max:r.rules.hp,hidden:j===i||revealed||r.rules.visibility==='open'?p.hidden:p.hidden===null?null:0,
    open:p.open.map((v,k)=>revealed||r.rules.visibility==='open'||r.faceUp?.has(v)?v:j===i?(r.rules.visibility==='one'?-100-k:v):-(k+1)),trumps:j===i||r.rules.visibility==='open'?p.trumps.map(t=>({...t})):Array.from({length:p.trumps.length},(_,k)=>({uid:-1-k,type:'shield'})),
    used:p.used.slice(),shield:p.shield,fullShields:p.fullShields||0,insulated:p.insulated,skip:p.skip,stood:p.stood,wins:p.wins,dealt:p.dealt};})};
 }
@@ -159,6 +177,7 @@ function lobbyReset(r){stopTurn(r);clearTimeout(r.timer);r.phase='lobby';r.turn=
 // Keep a finished room available to the remaining player so they can see the result.
 async function leaveRoom(r,i,reason='leave'){
  if(!rooms.has(r.id)||r.players[i]?.left)return;
+ if(r.capacity>2&&['turn','reveal'].includes(r.phase)){await party.leave(r,i,reason);return;}
  if((r.phase==='turn'||r.phase==='reveal')&&r.players.length===2){
    // A lethal reveal has already decided the match.
    if(r.players.some(p=>p.hp<=0))return;
@@ -167,14 +186,18 @@ async function leaveRoom(r,i,reason='leave'){
    r.result={winner:1-i,loser:i,damage:0};
    await settleRank(r,1-i);touch(r);return;
  }
- if(r.phase==='lobby'&&i===1){r.players.pop();touch(r);return;}
+ if(r.phase==='lobby'&&i!==0){r.players.splice(i,1);touch(r);return;}
  stopTurn(r);clearTimeout(r.timer);rooms.delete(r.id);events.emit(r.id);
 }
 const disconnectMs=Math.max(1200,Number(process.env.DISCONNECT_TIMEOUT_MS)||60000);
 const watchdog=setInterval(()=>{
  const now=Date.now();
  for(const r of rooms.values()){
-   if(!['turn','reveal'].includes(r.phase)||r.players.length!==2||r.players.some(p=>p.hp<=0))continue;
+   if(!['turn','reveal'].includes(r.phase))continue;
+   if(r.capacity>2){
+     r.players.forEach((p,i)=>{if(!p.left&&p.hp>0&&now-p.lastSeen>disconnectMs)party.leave(r,i,'disconnect').catch(console.error);});continue;
+   }
+   if(r.players.length!==2||r.players.some(p=>p.hp<=0))continue;
    const stale=r.players.map(p=>now-p.lastSeen>disconnectMs);
    if(stale[0]&&stale[1]){stopTurn(r);clearTimeout(r.timer);rooms.delete(r.id);events.emit(r.id);}
    else if(stale[0]||stale[1])leaveRoom(r,stale[0]?0:1).catch(e=>console.error('Lỗi xử lý ngắt kết nối:',e.message));
@@ -210,6 +233,9 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&(p==='/'||p==='/index.html')){
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});fs.createReadStream(path.join(__dirname,'index.html')).pipe(res);return;
  }
+ if(req.method==='GET'&&p==='/intro.mp3'){
+  res.writeHead(200,{'Content-Type':'audio/mpeg','Cache-Control':'public, max-age=86400'});fs.createReadStream(path.join(__dirname,'intro.mp3')).pipe(res);return;
+ }
  if(req.method==='GET'&&(p==='/favicon.svg'||p==='/favicon.ico')){
   res.writeHead(200,{'Content-Type':p.endsWith('.svg')?'image/svg+xml':'image/x-icon','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'});
   fs.createReadStream(path.join(__dirname,p.slice(1))).pipe(res);return;
@@ -221,23 +247,23 @@ const server=http.createServer(async(req,res)=>{
  }
  if(await accounts.handle(req,res,p,body,send))return;
  if(p==='/api/rooms'&&req.method==='GET'){
-  send(res,200,[...rooms.values()].filter(r=>r.public&&r.phase==='lobby'&&r.players.length<2).map(r=>({id:r.id,host:r.players[0].name,ranked:!!r.ranked,rules:r.rules})));return;
+  send(res,200,[...rooms.values()].filter(r=>r.public&&r.phase==='lobby'&&r.players.length<(r.capacity||2)).map(r=>({id:r.id,host:r.players[0].name,ranked:!!r.ranked,rules:r.rules})));return;
  }
  if(p==='/api/create'&&req.method==='POST'){
   const b=await body(req);if(rooms.size>=500)throw Error('Máy chủ đã đầy.');
   const account=b.accountToken?accounts.identify(b.accountToken):null;
   if(b.accountToken&&!account)throw Error('Phiên đăng nhập hết hạn.');
   if(b.ranked&&!account)throw Error('Cần đăng nhập để tạo phòng xếp hạng.');
-  const r={id:code(),players:[member(b.name,account,accounts.ipKey(req))],ranked:b.ranked===true,rankSettled:false,rules:rules(b.ranked?{preset:'classic'}:b.rules),public:b.public!==false,phase:'lobby',version:0,updated:Date.now(),round:0,turn:0,deck:[],removed:[],result:null,bet:1,goal:21,acted:false,uid:0};
+  const r={id:code(),capacity:b.ranked?2:number(b.capacity??2,2,2,4),players:[member(b.name,account,accounts.ipKey(req))],ranked:b.ranked===true,rankSettled:false,rules:rules(b.ranked?{preset:'classic'}:b.rules),public:b.public!==false,phase:'lobby',version:0,updated:Date.now(),round:0,turn:0,deck:[],removed:[],result:null,bet:1,goal:21,acted:false,uid:0};
   rooms.set(r.id,r);touch(r);send(res,200,{token:r.players[0].token,state:view(r,0)});return;
  }
  if(p==='/api/join'&&req.method==='POST'){
   const b=await body(req),r=rooms.get(String(b.id||'').trim().toUpperCase());
-  if(!r||r.phase!=='lobby'||r.players.length!==1)throw Error('Phòng không tồn tại hoặc đã đầy.');
+  if(!r||r.phase!=='lobby'||r.players.length>=(r.capacity||2))throw Error('Phòng không tồn tại hoặc đã đầy.');
   const account=b.accountToken?accounts.identify(b.accountToken):null;
   if(b.accountToken&&!account)throw Error('Phiên đăng nhập hết hạn.');
   if(r.ranked&&(!account||account.id===r.players[0].accountId))throw Error('Phòng xếp hạng cần hai tài khoản khác nhau.');
-  r.players.push(member(b.name,account,accounts.ipKey(req)));touch(r);send(res,200,{token:r.players[1].token,state:view(r,1)});return;
+  r.players.push(member(b.name,account,accounts.ipKey(req)));touch(r);const j=r.players.length-1;send(res,200,{token:r.players[j].token,state:view(r,j)});return;
  }
  const id=String(u.searchParams.get('room')||'').toUpperCase(),a=auth(req,id);
  if(!a){send(res,401,{error:'Phiên phòng không hợp lệ.'});return;}
@@ -274,16 +300,16 @@ const server=http.createServer(async(req,res)=>{
  if(p==='/api/action'){
   if(b.version!==r.version){send(res,409,{error:'Trạng thái đã thay đổi.',state:view(r,i)});return;}
   if(b.kind==='start'){
-   if(i!==0||r.phase!=='lobby'||r.players.length!==2||r.starting)throw Error('Chủ phòng chỉ có thể bắt đầu khi đủ hai người.');
+   if(i!==0||r.phase!=='lobby'||r.players.length!==(r.capacity||2)||r.starting)throw Error('Chủ phòng chỉ có thể bắt đầu khi phòng đủ người.');
    r.starting=true;
    try{
      if(r.ranked){r.players[0].ipKey=accounts.ipKey(req);await accounts.reserveRank(r.players.map(p=>p.accountId),r.players.map(p=>p.ipKey));}
-     if(!rooms.has(r.id)||r.players.length!==2||r.phase!=='lobby')throw Error('Phòng đã thay đổi.');
-     start(r);
+     if(!rooms.has(r.id)||r.players.length!==(r.capacity||2)||r.phase!=='lobby')throw Error('Phòng đã thay đổi.');
+     if(r.capacity>2)party.start(r);else start(r);
    }finally{r.starting=false;}
  }
   else if(b.kind==='rematch'){if(i!==0||r.phase!=='end'||r.players.some(p=>p.left))throw Error('Chỉ chủ phòng có thể mở ván mới.');lobbyReset(r);}
-  else await action(r,i,b);
+  else if(r.capacity>2)await party.action(r,i,b);else await action(r,i,b);
   send(res,200,{state:view(r,i)});return;
  }
  send(res,404,{error:'Không tìm thấy.'});

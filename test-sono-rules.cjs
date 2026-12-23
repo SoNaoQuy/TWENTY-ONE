@@ -8,9 +8,9 @@ const room=()=>({id:'TEST',version:0,players:[p(),p()],rules:rules({visibility:'
  assert.equal(rules({preset:'open'}).visibility,'open');
  for(const t of ['strike','skip','reclaim','insulate'])assert(TYPES.includes(t));
  let r=room(),[a,b]=r.players;
- use(r,a,b,'shield');assert.equal(a.fullShields,1);assert.equal(a.shield,1);
+ use(r,a,b,'shield');assert.equal(a.fullShields,0);assert.equal(a.shield,1);
  use(r,a,b,'echo');assert.equal(a.shield,3);
- use(r,b,a,'steal');assert.equal(a.shield,0);assert.equal(b.shield,3);assert.equal(b.fullShields,1);
+ use(r,b,a,'steal');assert.equal(a.shield,0);assert.equal(b.shield,3);assert.equal(b.fullShields,0);
  use(r,b,a,'strike');assert.equal(b.shield,2);assert.equal(b.fullShields,0);assert.equal(a.hp,4);
  use(r,b,a,'tax');assert.equal(r.bet,0);assert(!reason(r,b,a,'tax'));
  use(r,b,a,'oneup');assert.equal(r.bet,1);
@@ -20,7 +20,7 @@ const room=()=>({id:'TEST',version:0,players:[p(),p()],rules:rules({visibility:'
  await action(r,0,{kind:'sono',uid:2});assert.deepEqual(b.open,[10]);assert.equal(b.trumps.length,0);
  assert(b.used.includes('reclaim'));assert.equal(r.fx.at(-1).type,'reclaim');
  a.skip=false;b.skip=true;r.acted=true;await action(r,0,{kind:'pass'});assert.equal(r.turn,0);clearTimeout(r.turnTimer);
- r.bet=4;a.fullShields=1;a.shield=1;a.open=[2];b.open=[10];a.insulated=false;
+ r.bet=4;a.fullShields=0;a.shield=4;a.open=[2];b.open=[10];a.insulated=false;
  await resolve(r);assert.equal(a.hp,4);assert.equal(r.result.damage,0);clearTimeout(r.timer);
  round(r);assert.equal(r.bet,r.rules.bet);assert(r.players.every(q=>!q.insulated&&!q.skip&&!q.fullShields&&!q.shield));clearTimeout(r.turnTimer);
  r=room();a=r.players[0];b=r.players[1];a.hp=1;b.hp=2;a.trumps=[{uid:3,type:'strike'}];
@@ -30,5 +30,5 @@ const room=()=>({id:'TEST',version:0,players:[p(),p()],rules:rules({visibility:'
  r.rules=rules({preset:'one'});const closed=view(r,0);assert.equal(closed.players[1].open[1],-2);assert.equal(closed.players[1].trumps[0].uid,-1);
  const html=fs.readFileSync(__dirname+'/index.html','utf8');
  for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))new vm.Script(m[1]);
- console.log('PASS: full/double shields, theft, strike cost, zero bet, skip, reclaim, insulation, round reset, visibility, frontend syntax');
+ console.log('PASS: armor/double shields, theft, strike cost, zero bet, skip, reclaim, insulation, round reset, visibility, frontend syntax');
 })().catch(e=>{console.error(e);process.exitCode=1;});

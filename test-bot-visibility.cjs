@@ -6,7 +6,7 @@ function section(start,end){
  assert(a>=0&&b>a);return html.slice(a,b);
 }
 const source=[
- 'const P=i=>S.players[i];',
+ 'const P=i=>S.players[i]; const cardValue=v=>v||0;',
  section('const sumOpen=','const newP='),
  section('function seenFor(','let chipN='),
  section('function outcomeValue(','function hiddenSums('),

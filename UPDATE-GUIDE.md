@@ -1,16 +1,23 @@
-# TWENTY-ONE — cập nhật luật Sono
+# TWENTY-ONE
 
-## Nội dung
-- Màn ẤN VÀO ĐỂ BẮT ĐẦU xuất hiện trên máy tính và điện thoại. Sau khi nhấn, trang xin toàn màn hình rồi phát intro. Điện thoại thử khóa ngang nếu trình duyệt hỗ trợ. Nếu không, hãy xoay máy thủ công.
-- Phòng và chế độ bot có lựa chọn Không còn bí mật. Bài chính và Sono của hai bên đều hiện. Phòng xếp hạng tiếp tục dùng luật Cổ điển.
-- Khiên chặn toàn bộ đòn điện khi xét bài. Khiên đôi chặn 2 sát thương. Cướp Khiên lấy toàn bộ Khiên của đối thủ.
-- Hạ cược có thể đưa cược về 0. Cược tăng/giảm trở về mặc định ở ván tiếp theo.
-- Sát thương gây 1 HP trực tiếp lên đối thủ, tốn 1 Khiên của người dùng hoặc 1 HP khi không có Khiên. Có hoạt ảnh phóng bài và hiệu ứng máu.
-- Mất lượt khiến đối thủ bỏ lượt kế tiếp. Giành lại tự kích hoạt khi bị hủy bài, đổi bài hoặc cướp Khiên và chặn hiệu ứng đó. Ngắt điện miễn sát thương điện khi xét bài trong ván hiện tại.
-- Nếu phí tự mất HP khiến người dùng và đối thủ cùng hết HP, người dùng thẻ Sát thương thua.
+## Cập nhật
 
-## Cập nhật GitHub
-Giải nén và tải các file bên trong thư mục này lên gốc repository chung, cùng cấp index.html, server.cjs và package.json. Ghi đè các file tương ứng. Giữ DATABASE_URL và ALLOWED_ORIGINS trên Render. Head trên EdgeOne xuất bản thư mục chứa index.html. Chờ Render và EdgeOne triển khai xong.
+Giải nén ZIP. Tải **các file bên trong** lên gốc repository chung trên GitHub, cùng cấp `index.html`, `server.cjs`, `party.cjs` và `package.json`. Ghi đè các file trùng tên. Đảm bảo có cả `intro.mp3` và `party.cjs`.
 
-## Kiểm tra
-Chạy npm ci rồi npm test. Các bài kiểm thử dùng dữ liệu tạm cục bộ.
+Render chạy từ gốc repository với `npm install` và `npm start`. Giữ `DATABASE_URL` và `ALLOWED_ORIGINS` hiện có. EdgeOne xuất bản thư mục gốc chứa `index.html`. Chờ cả hai triển khai xong, rồi tải lại trang.
+
+## Thay đổi
+
+- Khiên +1 giáp, Khiên đôi +2 giáp. Giáp giảm sát thương khi xét bài và hết ở ván sau.
+- Hồi máu hồi 1 HP cộng toàn bộ giáp đang có, sau đó tiêu giáp, tối đa bằng HP ban đầu.
+- An toàn rút lui bỏ một lá để đưa tổng vượt mức về tổng hợp lệ cao nhất nếu có thể.
+- Át gian lận biến Át từ 1 thành 11 cho mọi người trong ván hiện tại.
+- Có thể bỏ Sono đã chọn. Phòng thường hỗ trợ 2–4 người. Xếp hạng giữ 2 người và luật Cổ điển.
+- Màn bắt đầu có con trỏ Át. Người mới mặc định dùng tiếng Anh. Hướng dẫn và tutorial đã cập nhật.
+- Mở cửa xong mới phát âm thanh chia bài. Có bảng thay đổi Elo khi kết thúc trận xếp hạng.
+
+Âm thanh intro lấy từ liên kết được cung cấp. Hãy kiểm tra quyền sử dụng và phân phối trước khi đăng công khai.
+
+## Kiểm tra cục bộ
+
+Chạy `npm ci` rồi `npm test`. Các bài kiểm thử dùng dữ liệu tạm cục bộ.
