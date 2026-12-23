@@ -25,3 +25,7 @@ Chạy npm ci rồi npm test. Có kiểm thử lựa chọn dụng cụ, thời 
 ## Hiệu ứng cinematic
 
 Ngài Đầu Cưa có thêm màn đỏ và hạt sáng khi xuất hiện hiệu ứng xét xử. Chế độ hiệu năng giảm số hạt. Thiết bị có tùy chọn giảm chuyển động sẽ không hiển thị hạt chuyển động.
+
+## Sửa nghe thử và đấu bot
+
+Nút nghe thử phát âm thanh của dụng cụ đang chọn. Ngài Đầu Cưa dùng đoạn âm thanh ngắn từ tệp bubba đã cung cấp. Phần đấu bot có lựa chọn dụng cụ riêng trên giao diện, đồng bộ với Setting và được lưu trên trình duyệt.

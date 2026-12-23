@@ -5,7 +5,7 @@
   "description": "TWENTY-ONE multiplayer rooms",
   "scripts": {
     "start": "node server.cjs",
-    "test": "node test.cjs && node test-features.cjs && node test-rank-guard.cjs && node test-disconnect.cjs && node test-turn-clock.cjs && node test-visibility.cjs && node test-bot-visibility.cjs && node test-end-audio.cjs && node test-card-audio.cjs && node test-fidget-switch.cjs && node test-sono-rules.cjs && node test-party.cjs && node test-verdict.cjs"
+    "test": "node test.cjs && node test-features.cjs && node test-rank-guard.cjs && node test-disconnect.cjs && node test-turn-clock.cjs && node test-visibility.cjs && node test-bot-visibility.cjs && node test-end-audio.cjs && node test-card-audio.cjs && node test-fidget-switch.cjs && node test-sono-rules.cjs && node test-party.cjs && node test-verdict.cjs && node test-device-preview.cjs"
   },
   "engines": {
     "node": ">=18"

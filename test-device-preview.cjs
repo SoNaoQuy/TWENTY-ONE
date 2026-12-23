@@ -1,0 +1,12 @@
+'use strict';
+process.env.MATCH_START_DELAY_MS='0';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync(__dirname+'/index.html','utf8'),start=html.indexOf('const Aud={'),end=html.indexOf('\n};',start)+3;
+const box=vm.createContext({});
+vm.runInContext(html.slice(start,end)+';globalThis.audio=Aud;',box);
+const calls=[];box.audio.clip=(...args)=>calls.push(args[0]);
+box.audio.previewDevice('saw');assert.deepEqual(calls,['saw','pain']);
+calls.length=0;box.audio.previewDevice('electric');assert.deepEqual(calls,['discharge','crackle','scream','breath']);
+assert(html.includes('name="botDevice" value="saw"'));
+assert(html.includes('Aud.previewDevice(SET.device)'));
+console.log('PASS: device-specific preview and bot device selector');
