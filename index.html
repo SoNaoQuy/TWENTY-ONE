@@ -34,6 +34,18 @@ body.settings-open #cur{pointer-events:none}
 .verdictWheel{fill:#b4a9a2;stroke:#eee3d8;stroke-width:1}
 .verdictArrow{position:absolute;left:44%;width:12%;height:34%;background:#eb4a61;clip-path:polygon(50% 0,100% 100%,0 100%);top:-24%}
 #verdictFx[data-side="bottom"] .verdictArrow{top:auto;bottom:-24%;transform:rotate(180deg)}
+/* Abstract cinematic effects */
+#verdictFx{overflow:hidden;isolation:isolate}
+.verdictVeil,.verdictParticles{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.verdictVeil{background:radial-gradient(ellipse at center,#8e1229aa 0%,#390b19a0 37%,#12080ce0 100%);opacity:0}
+#verdictFx.run .verdictVeil{animation:veilRise 1.65s ease both}
+#verdictFx.final.run .verdictVeil{animation-duration:2.35s}
+.verdictParticles i{position:absolute;left:50%;top:50%;width:var(--size);height:var(--size);border-radius:50%;background:var(--color);opacity:0;box-shadow:0 0 7px var(--color)}
+#verdictFx.run .verdictParticles i{animation:scatter var(--duration) ease-out var(--delay) both}
+#verdictFx .verdictHalo,#verdictFx strong,#verdictFx small{position:relative}
+@keyframes veilRise{0%,100%{opacity:0}18%,72%{opacity:1}}
+@keyframes scatter{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}18%{opacity:.95}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.1)}}
+@media(prefers-reduced-motion:reduce){#verdictFx.run .verdictParticles i,#verdictFx.run .verdictVeil{animation:none}}
 #verdictFx strong{font-size:clamp(18px,3vw,36px);letter-spacing:.12em;margin-top:22px;text-shadow:0 2px 8px #000}
 #verdictFx small{font-size:16px;color:#e4bdc5}
 #verdictFx.run .verdictHalo svg{animation:verdictSpin .3s linear infinite}
@@ -742,7 +754,7 @@ body.game-paused #app *,body.game-paused #hud *,body.game-paused #bar *,body.gam
   <div id="flash"></div><div id="flashR"></div><div id="scan"></div><div id="grain"></div>
 
 </div>
-  <div id="verdictFx" hidden aria-hidden="true"><div class="verdictHalo"><span class="verdictArrow"></span><svg viewBox="0 0 100 100"><path class="verdictWheel"></path><circle cx="50" cy="50" r="20" fill="#171216" stroke="#e0d8ce" stroke-width="3"/><circle cx="50" cy="50" r="7" fill="#b32135"/></svg></div><strong></strong><small></small></div>
+  <div id="verdictFx" hidden aria-hidden="true"><div class="verdictVeil"></div><div class="verdictParticles"></div><div class="verdictHalo"><span class="verdictArrow"></span><svg viewBox="0 0 100 100"><path class="verdictWheel"></path><circle cx="50" cy="50" r="20" fill="#171216" stroke="#e0d8ce" stroke-width="3"/><circle cx="50" cy="50" r="7" fill="#b32135"/></svg></div><strong></strong><small></small></div>
   <div id="bloodSight" aria-hidden="true"></div>
   <svg id="shockFx" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
   <div id="turnWarning" hidden>HẾT GIỜ SAU <strong></strong></div>
@@ -2178,12 +2190,22 @@ function showVerdict(name,top,final=false,device=SET.device){
  clearTimeout(verdictTimer);if(verdictResolve)verdictResolve();
  const pts=[];for(let i=0;i<96;i++){const a=i*Math.PI*2/96,r=i%4<2?46:39;pts.push((50+r*Math.cos(a)).toFixed(2)+' '+(50+r*Math.sin(a)).toFixed(2));}
  fx.querySelector('.verdictWheel').setAttribute('d','M'+pts.join(' L')+' Z');
+ const particles=fx.querySelector('.verdictParticles');particles.replaceChildren();
+ if(!reducedMotion.matches){
+   const count=SET.gfx==='low'?12:final?54:28;
+   for(let i=0;i<count;i++){
+     const dot=document.createElement('i'),angle=Math.random()*Math.PI*2,dist=(.12+Math.random()*.42)*Math.min(innerWidth,innerHeight);
+     dot.style.setProperty('--dx',Math.cos(angle)*dist+'px');dot.style.setProperty('--dy',Math.sin(angle)*dist+'px');
+     dot.style.setProperty('--size',(2+Math.random()*5)+'px');dot.style.setProperty('--delay',(Math.random()*.22)+'s');
+     dot.style.setProperty('--duration',(final?1.65:1.1)+'s');dot.style.setProperty('--color',i%5===0?'#ffd0bd':'#e7425a');particles.append(dot);
+   }
+ }
  fx.dataset.side=top?'top':'bottom';fx.querySelector('strong').textContent=final?w.finish:w.nudge;
  fx.querySelector('small').textContent=name||'';fx.hidden=false;fx.className=final?'final':'';
  void fx.offsetWidth;fx.classList.add('run');
  if(!Aud.matchEnded){Aud.clip('saw',0,'verdict',.65);Aud.clip(final?'angry':'pain',.25,null,.7);}
  return new Promise(resolve=>{verdictResolve=resolve;verdictTimer=setTimeout(()=>{
-   fx.hidden=true;fx.className='';station.classList.remove('target');verdictResolve=null;resolve();
+   fx.hidden=true;fx.className='';particles.replaceChildren();station.classList.remove('target');verdictResolve=null;resolve();
  },final?2350:1650);});
 }
 function activeDevice(){return Net.active()?S.verdictDevice||'electric':SET.device;}

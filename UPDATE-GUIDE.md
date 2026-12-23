@@ -21,3 +21,7 @@ Ngài Đầu Cưa dùng biểu tượng cách điệu ở giữa bàn, chỉ hư
 ## Kiểm tra
 
 Chạy npm ci rồi npm test. Có kiểm thử lựa chọn dụng cụ, thời gian mở cửa và thông báo rời trận.
+
+## Hiệu ứng cinematic
+
+Ngài Đầu Cưa có thêm màn đỏ và hạt sáng khi xuất hiện hiệu ứng xét xử. Chế độ hiệu năng giảm số hạt. Thiết bị có tùy chọn giảm chuyển động sẽ không hiển thị hạt chuyển động.
