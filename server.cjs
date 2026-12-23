@@ -2,7 +2,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {EventEmitter}=require('node:events');
 const accounts=require('./accounts.cjs');
-const TYPES=['perfect','return','remove','swap','oneup','twoup','shield','goal17','goal24','love','reroll','steal','echo','tax','surge','recycle','goal20'];
+const TYPES=['perfect','return','remove','swap','oneup','twoup','shield','goal17','goal24','love','reroll','steal','echo','tax','surge','recycle','goal20','strike','skip','reclaim','insulate'];
 const rooms=new Map(), events=new EventEmitter();events.setMaxListeners(0);
 const rand=n=>crypto.randomInt(n);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -11,7 +11,7 @@ function rules(x={}){if(!x||x.preset==='classic')x={};return {
  hp:number(x.hp??5,5,3,20),bet:number(x.bet??1,1,1,10),goal:number(x.goal??21,21,15,35),
  minDamage:number(x.minDamage??1,1,0,5),sonoPerRound:number(x.sonoPerRound??1,1,0,3),
  handLimit:number(x.handLimit??5,5,1,5),sono:x.sono!==false,
- visibility:x.visibility==='one'||x.preset==='one'?'one':'classic',
+ visibility:x.visibility==='open'||x.preset==='open'?'open':x.visibility==='one'||x.preset==='one'?'one':'classic',
  types:Array.isArray(x.types)?TYPES.filter(t=>x.types.includes(t)):TYPES.slice()
 };}
 function name(x){return String(x||'Người chơi').replace(/[\x00-\x1f\x7f]/g,'').trim().slice(0,16)||'Người chơi';}
@@ -24,7 +24,7 @@ function effect(r,actor,kind,type){
  if(type)e.type=type;
  (r.fx||(r.fx=[])).push(e);if(r.fx.length>16)r.fx.shift();
 }
-function member(n,account,ipKey){return {ipKey,name:account?account.name:name(n),accountId:account?.id||null,rating:account?.rating??null,token:token(),lastSeen:Date.now(),left:false,hp:0,hidden:null,open:[],trumps:[],used:[],shield:0,stood:false,wins:0,dealt:0};}
+function member(n,account,ipKey){return {ipKey,name:account?account.name:name(n),accountId:account?.id||null,rating:account?.rating??null,token:token(),lastSeen:Date.now(),left:false,hp:0,hidden:null,open:[],trumps:[],used:[],shield:0,fullShields:0,insulated:false,skip:false,stood:false,wins:0,dealt:0};}
 function total(p){return (p.hidden||0)+p.open.reduce((a,b)=>a+b,0);}
 function pick(r){const a=r.rules.types;if(!r.rules.sono||!a.length)return null;return {uid:++r.uid,type:a[rand(a.length)]};}
 // The server owns the deadline. Pointer movement and Sono selection never extend it.
@@ -43,7 +43,7 @@ function round(r){
  r.round++;r.turn=(r.round-1)%2;r.goal=r.rules.goal;r.bet=r.rules.bet;r.removed=[];r.streak=0;r.acted=false;r.result=null;
  r.deck=shuffle(Array.from({length:11},(_,i)=>i+1));
  r.faceUp=new Set();r.presenceVersion=(r.presenceVersion||0)+1;
- for(const p of r.players){p.hidden=null;p.open=[];p.used=[];p.shield=0;p.stood=false;p.pose=null;}
+ for(const p of r.players){p.hidden=null;p.open=[];p.used=[];p.shield=0;p.fullShields=0;p.insulated=false;p.skip=false;p.stood=false;p.pose=null;}
  for(const p of r.players){const v=r.deck.pop();p.open.push(v);r.faceUp.add(v);}
  for(const p of r.players)for(let i=0;i<r.rules.sonoPerRound&&p.trumps.length<r.rules.handLimit;i++){const t=pick(r);if(t)p.trumps.push(t);}
  r.phase='turn';beginTurn(r);touch(r);
@@ -57,7 +57,11 @@ function reason(r,p,o,t){
  case 'swap':return !!p.open.length&&!!o.open.length;
  case 'reroll':return !!p.open.length&&!!r.deck.length;
  case 'steal':return o.shield>0;
- case 'tax':return r.bet>1;
+ case 'tax':return r.bet>0;
+ case 'strike':return p.hp>0&&o.hp>0;
+ case 'reclaim':return false;
+ case 'insulate':return !p.insulated;
+ case 'skip':return !o.skip;
  case 'recycle':return !!r.removed.length;
  case 'goal17':return r.goal!==17;
  case 'goal24':return r.goal!==24;
@@ -74,15 +78,18 @@ function use(r,p,o,t){
  case 'swap':{const a=p.open.pop(),b=o.open.pop();p.open.push(b);o.open.push(a);break;}
  case 'oneup':r.bet=Math.min(99,r.bet+1);break;
  case 'twoup':r.bet=Math.min(99,r.bet+2);break;
- case 'shield':p.shield++;break;
+ case 'shield':p.shield++;p.fullShields++;break;
  case 'goal17':r.goal=17;break;
  case 'goal24':r.goal=24;break;
  case 'goal20':r.goal=20;break;
  case 'love':o.open.push(r.deck.pop());break;
  case 'reroll':{const old=p.open.pop();r.faceUp?.delete(old);const v=r.deck.splice(rand(r.deck.length),1)[0];r.deck.splice(rand(r.deck.length+1),0,old);p.open.push(v);break;}
- case 'steal':o.shield--;p.shield++;break;
+ case 'steal':p.shield+=o.shield;p.fullShields+=o.fullShields||0;o.shield=0;o.fullShields=0;break;
  case 'echo':p.shield+=2;break;
- case 'tax':r.bet=Math.max(1,r.bet-1);break;
+ case 'tax':r.bet=Math.max(0,r.bet-1);break;
+ case 'strike':if(p.shield>0){p.shield--;if(p.fullShields>0)p.fullShields--;}else p.hp--;o.hp--;p.dealt++;break;
+ case 'skip':o.skip=true;break;
+ case 'insulate':p.insulated=true;break;
  case 'surge':for(let i=0;i<2&&r.deck.length;i++)o.open.push(r.deck.pop());break;
  case 'recycle':p.open.push(r.removed.pop());break;
  }
@@ -95,7 +102,7 @@ async function settleRank(r,w){
 }
 async function resolve(r){
  stopTurn(r);r.phase='reveal';const w=winner(r);let damage=0,loser=-1;
- if(w>=0){loser=1-w;const p=r.players[loser];damage=Math.max(r.rules.minDamage,r.bet-p.shield,0);
+ if(w>=0){loser=1-w;const p=r.players[loser];damage=p.insulated||p.fullShields>0||r.bet===0?0:Math.max(0,Math.max(r.rules.minDamage,r.bet)-p.shield);
  const actual=Math.min(p.hp,damage);p.hp-=actual;r.players[w].wins++;r.players[w].dealt+=actual;}
  r.result={winner:w,loser,damage};if(loser>=0&&damage>0)effect(r,loser,'shock');
  if(r.ranked&&r.players.some(p=>p.hp<=0)&&!r.rankSettled){
@@ -114,7 +121,7 @@ async function action(r,i,a){
  const p=r.players[i],o=r.players[1-i];
  if(a.kind==='pass'){
    if(!r.acted)throw Error('Hãy rút hoặc dừng trước.');
-   r.acted=false;if(r.streak>=2){await resolve(r);return;}r.turn=1-i;beginTurn(r);touch(r);return;
+   r.acted=false;if(r.streak>=2){await resolve(r);return;}const next=1-i;if(o.skip){o.skip=false;effect(r,next,'skip');r.turn=i;}else r.turn=next;beginTurn(r);touch(r);return;
  }
  if(r.acted)throw Error('Bạn đã hành động trong lượt này.');
  if(a.kind==='hit'){if(!r.deck.length)throw Error('Nọc đã hết.');p.open.push(r.deck.pop());effect(r,i,'draw');r.streak=0;r.players.forEach(q=>q.stood=false);r.acted=true;}
@@ -122,7 +129,16 @@ async function action(r,i,a){
  else if(a.kind==='sono'){
    const n=p.trumps.findIndex(t=>t.uid===a.uid);if(n<0)throw Error('Không có lá Sono này.');
    const t=p.trumps[n];if(!reason(r,p,o,t.type))throw Error('Chưa đủ điều kiện dùng lá Sono.');
-   p.trumps.splice(n,1);p.used.push(t.type);use(r,p,o,t.type);effect(r,i,'sono',t.type);
+   p.trumps.splice(n,1);p.used.push(t.type);
+   const guard=['remove','swap','steal'].includes(t.type)?o.trumps.findIndex(q=>q.type==='reclaim'):-1;
+   if(guard>=0){o.trumps.splice(guard,1);o.used.push('reclaim');effect(r,1-i,'sono','reclaim');}
+   else {
+     use(r,p,o,t.type);effect(r,i,'sono',t.type);
+     if(t.type==='strike'&&(p.hp<=0||o.hp<=0)){
+       const w=p.hp<=0?1-i:i;stopTurn(r);r.phase='end';r.result={winner:w,loser:1-w,damage:1};
+       await settleRank(r,w);
+     }
+   }
  }else throw Error('Hành động không hợp lệ.');
  touch(r);
 }
@@ -131,15 +147,15 @@ function view(r,i){
  return {id:r.id,version:r.version,presenceVersion:r.presenceVersion||0,
   pose:(()=>{const p=r.players[1-i]?.pose;return p?{...p,age:Date.now()-p.at}:null;})(),
   fx:(r.fx||[]).map(e=>({...e,actor:e.actor===i?0:1})),
-  publicCards:[...(r.faceUp||[])],host:i===0,forfeit:!!r.forfeit,forfeitReason:r.forfeitReason||null,serverNow:Date.now(),turnDeadline:r.deadline||null,phase:r.phase,public:r.public,ranked:!!r.ranked,rankError:!!r.rankError,rules:r.rules,
+  publicCards:r.rules.visibility==='open'?[...new Set([...r.players.flatMap(p=>p.open),...r.removed])]:[...(r.faceUp||[])],host:i===0,forfeit:!!r.forfeit,forfeitReason:r.forfeitReason||null,serverNow:Date.now(),turnDeadline:r.deadline||null,phase:r.phase,public:r.public,ranked:!!r.ranked,rankError:!!r.rankError,rules:r.rules,
   turn:r.turn===i?0:1,acted:r.acted,round:r.round,goal:r.goal,bet:r.bet,deckCount:r.deck.length,
   removed:r.removed.map((v,k)=>revealed||r.faceUp?.has(v)?v:-200-k),result:r.result?{...r.result,winner:r.result.winner<0?-1:r.result.winner===i?0:1,loser:r.result.loser<0?-1:r.result.loser===i?0:1}:null,
-  players:order.map((j)=>{const p=r.players[j];return {name:p.name,account:!!p.accountId,rating:p.rating,...(p.accountId?{role:accounts.publicInfo(p.accountId)?.role,rank:accounts.publicInfo(p.accountId)?.rank}:{}),hp:p.hp,max:r.rules.hp,hidden:j===i||revealed?p.hidden:p.hidden===null?null:0,
-   open:p.open.map((v,k)=>revealed||r.faceUp?.has(v)?v:j===i?(r.rules.visibility==='one'?-100-k:v):-(k+1)),trumps:j===i?p.trumps.map(t=>({...t})):Array.from({length:p.trumps.length},(_,k)=>({uid:-1-k,type:'shield'})),
-   used:p.used.slice(),shield:p.shield,stood:p.stood,wins:p.wins,dealt:p.dealt};})};
+  players:order.map((j)=>{const p=r.players[j];return {name:p.name,account:!!p.accountId,rating:p.rating,...(p.accountId?{role:accounts.publicInfo(p.accountId)?.role,rank:accounts.publicInfo(p.accountId)?.rank}:{}),hp:p.hp,max:r.rules.hp,hidden:j===i||revealed||r.rules.visibility==='open'?p.hidden:p.hidden===null?null:0,
+   open:p.open.map((v,k)=>revealed||r.rules.visibility==='open'||r.faceUp?.has(v)?v:j===i?(r.rules.visibility==='one'?-100-k:v):-(k+1)),trumps:j===i||r.rules.visibility==='open'?p.trumps.map(t=>({...t})):Array.from({length:p.trumps.length},(_,k)=>({uid:-1-k,type:'shield'})),
+   used:p.used.slice(),shield:p.shield,fullShields:p.fullShields||0,insulated:p.insulated,skip:p.skip,stood:p.stood,wins:p.wins,dealt:p.dealt};})};
 }
 function lobbyReset(r){stopTurn(r);clearTimeout(r.timer);r.phase='lobby';r.turn=0;r.round=0;r.goal=r.rules.goal;r.bet=r.rules.bet;r.deck=[];r.removed=[];r.result=null;r.acted=false;r.streak=0;
- r.players.forEach(p=>Object.assign(p,{hp:r.rules.hp,hidden:null,open:[],trumps:[],used:[],shield:0,stood:false,wins:0,dealt:0}));touch(r);}
+ r.players.forEach(p=>Object.assign(p,{hp:r.rules.hp,hidden:null,open:[],trumps:[],used:[],shield:0,fullShields:0,insulated:false,skip:false,stood:false,wins:0,dealt:0}));touch(r);}
 // Keep a finished room available to the remaining player so they can see the result.
 async function leaveRoom(r,i,reason='leave'){
  if(!rooms.has(r.id)||r.players[i]?.left)return;
@@ -243,7 +259,7 @@ const server=http.createServer(async(req,res)=>{
      }
      else if(b.card===0&&player.hidden!==null)card=0;
      else if(Number.isInteger(b.card)&&b.card>0&&player.open.includes(b.card)&&
-       r.faceUp?.has(b.card))card=b.card;
+       (r.rules.visibility==='open'||r.faceUp?.has(b.card)))card=b.card;
      else if(Number.isInteger(b.card)&&b.card<0){
        const k=b.card<=-100?-b.card-100:-b.card-1;
        const v=player.open[k];if(v!=null&&!r.faceUp?.has(v))card=-(k+1);
@@ -275,4 +291,4 @@ const server=http.createServer(async(req,res)=>{
 });
 setInterval(()=>{const now=Date.now();for(const [id,r] of rooms)if(now-r.updated>2*60*60*1000){clearTimeout(r.timer);rooms.delete(id);events.emit(id);}for(const [ip,l] of limits)if(now-l.at>120000)limits.delete(ip);},60000).unref();
 if(require.main===module)accounts.init().then(()=>server.listen(Number(process.env.PORT)||3000,process.env.HOST||'0.0.0.0',()=>console.log('TWENTY-ONE: http://localhost:'+(process.env.PORT||3000)))).catch(()=>{console.error('Không khởi tạo được kho tài khoản. Kiểm tra DATABASE_URL và quyền PostgreSQL.');process.exit(1);});
-module.exports={server,rules,reason,use,winner,action,view,TYPES};
+module.exports={server,rules,reason,use,winner,action,view,round,resolve,TYPES};

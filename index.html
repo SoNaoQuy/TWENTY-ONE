@@ -757,7 +757,7 @@ body.game-paused #app *,body.game-paused #hud *,body.game-paused #bar *,body.gam
   <div class="msg"><div class="t0" data-i="handTo"></div><div class="t1" id="cWho">—</div><div class="t2" data-i="tapGo"></div><div class="t3" data-i="lookAway"></div></div>
 </div>
 
-<div id="startGate" hidden><div class="gatePanel"><h1>TWENTY-ONE</h1><p>Chạm để bật toàn màn hình và xoay ngang điện thoại.</p><button class="btn big red" id="startMobile" type="button">ẤN VÀO ĐỂ BẮT ĐẦU</button><p id="gateHint" role="status"></p></div></div>
+<div id="startGate" hidden><div class="gatePanel"><h1>TWENTY-ONE</h1><p id="gateText">Nhấn để bật toàn màn hình và bắt đầu.</p><button class="btn big red" id="startMobile" type="button">ẤN VÀO ĐỂ BẮT ĐẦU</button><p id="gateHint" role="status"></p></div></div>
 <div class="ov" id="gameMenu" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="gameMenuTitle">
  <h2 id="gameMenuTitle">TẠM DỪNG</h2><p id="gameMenuNote"></p>
  <button class="btn big red" id="resumeGame" type="button">TIẾP TỤC</button>
@@ -792,6 +792,7 @@ body.game-paused #app *,body.game-paused #hud *,body.game-paused #bar *,body.gam
    <fieldset id="botRules"><legend>Chế độ đấu bot</legend>
     <label class="roomChoice"><input type="radio" name="botStyle" value="classic" checked><span><b>Cổ điển</b><small>Luật chơi gốc</small></span></label>
     <label class="roomChoice"><input type="radio" name="botStyle" value="one"><span><b>Chỉ còn một, đoán xem?</b><small>Chỉ lá mở đầu ngửa. Các lá sau úp với cả hai đến khi xét.</small></span></label>
+    <label class="roomChoice"><input type="radio" name="botStyle" value="open"><span><b>Không còn bí mật</b><small>Mọi lá chính và Sono đều công khai.</small></span></label>
    </fieldset>
    <fieldset id="botLevels"><legend data-i="difficulty">Độ khó bot</legend>
     <label class="roomChoice"><input type="radio" name="botDifficulty" value="0"><span><b>Dễ · Gemini</b></span></label>
@@ -847,9 +848,10 @@ body.game-paused #app *,body.game-paused #hud *,body.game-paused #bar *,body.gam
     <fieldset class="roomChoices"><legend>Chọn kiểu chơi</legend>
       <label class="roomChoice"><input type="radio" name="roomStyle" value="classic" checked><span><b>Cổ điển</b><small>Luật chơi gốc</small></span></label>
       <label class="roomChoice"><input type="radio" name="roomStyle" value="one"><span><b>Chỉ còn một, đoán xem?</b><small>Mỗi người nhận một lá ngửa. Mọi lá rút thêm đều úp với cả hai đến khi xét bài.</small></span></label>
+      <label class="roomChoice"><input type="radio" name="roomStyle" value="open"><span><b>Không còn bí mật</b><small>Hai bên đều thấy toàn bộ bài chính và Sono.</small></span></label>
       <label class="roomChoice"><input type="radio" name="roomStyle" value="custom"><span><b>Tùy chỉnh</b><small>Tự chọn luật, HP, cược và Sono.</small></span></label>
     </fieldset>
-    <select id="netPreset" hidden><option value="classic">Cổ điển</option><option value="one">Chỉ còn một, đoán xem?</option><option value="custom">Tùy chỉnh</option></select>
+    <select id="netPreset" hidden><option value="classic">Cổ điển</option><option value="one">Chỉ còn một, đoán xem?</option><option value="open">Không còn bí mật</option><option value="custom">Tùy chỉnh</option></select>
     <div id="netCustom" hidden>
       <div class="netGrid">
         <label>HP mỗi người <input id="netHp" type="number" min="3" max="20" value="5"></label>
@@ -859,7 +861,7 @@ body.game-paused #app *,body.game-paused #hud *,body.game-paused #bar *,body.gam
         <label>Sono mỗi ván <input id="netDraw" type="number" min="0" max="3" value="1"></label>
         <label>Giới hạn Sono <input id="netLimit" type="number" min="1" max="5" value="5"></label>
       </div>
-      <label>Quy tắc nhìn bài <select id="netVisibility"><option value="classic">Cổ điển</option><option value="one">Chỉ còn một, đoán xem?</option></select></label>
+      <label>Quy tắc nhìn bài <select id="netVisibility"><option value="classic">Cổ điển</option><option value="one">Chỉ còn một, đoán xem?</option><option value="open">Không còn bí mật</option></select></label>
       <label><input type="checkbox" id="netSono" checked> Bật Sono</label>
       <details><summary>Chọn các lá Sono được phép</summary><div id="netTypes" class="netGrid"></div></details>
     </div>
@@ -1075,9 +1077,9 @@ const FONT='"Segoe UI",Roboto,Arial,"Noto Sans",sans-serif';
 const I18={
 vi:{sub:'',pvp:'PvP · 2 NGƯỜI',bot:'ĐẤU VỚI BOT',n1:'TÊN P1',n2:'TÊN P2',p1d:'NGƯỜI CHƠI 1',p2d:'NGƯỜI CHƠI 2',botN:'BOT',
  mStd:'STANDARD',mStdD:'5 HP · Cược 1 · Mục tiêu 21',mHigh:'HIGH STAKES',mHighD:'3 HP · Cược gốc ×2 · Nhịp nhanh',mCust:'CUSTOM',mCustD:'Chọn HP 3–7 · Nháy đèn mạnh',hpEach:'HP MỖI BÊN',flick:'NHÁY ĐÈN MẠNH',start:'BẮT ĐẦU',settings:'CÀI ĐẶT',rules:'LUẬT CHƠI',
- r1:'Bộ bài số 1–11, mỗi lá một lần. Mỗi ván: 1 lá úp + 1 lá ngửa. Cược gốc 1, mục tiêu 21. Bảng NỌC cho biết lá nào đã lộ.',
+ r1:'Bộ bài số 1–11, mỗi lá một lần. Mỗi ván: mỗi người nhận 1 lá ngửa; các lá rút sau đó được giữ kín theo luật phòng. Cược gốc 1, mục tiêu 21. Bảng NỌC cho biết lá nào đã lộ.',
  r2:'Đến lượt: dùng 0 hoặc nhiều Sono (giữ tối đa 5), rồi RÚT BÀI hoặc DỪNG, sau đó bấm CHUYỂN LƯỢT. Cả hai DỪNG liên tiếp → lật bài.',
- r3:'Gần mục tiêu hơn mà không vượt thì thắng. Vượt mục tiêu là Bust. Bên thua mất max(1, Cược − Khiên) HP và bị chích điện. Hết HP là chết.',
+ r3:'Gần mục tiêu hơn mà không vượt thì thắng. Bên thua chịu sát thương theo cược, trừ Khiên. Cược 0 hoặc Ngắt điện sẽ tránh sát thương điện. Hết HP là chết.',
  r4:'Chạm Sono để chọn rồi bấm DÙNG SONO. Mỗi ván mới mỗi người nhận 1 Sono. Bài của đối thủ không thể chạm vào.',
  hit:'RÚT BÀI',stand:'DỪNG',useT:'DÙNG SONO',useX:'DÙNG {0}',pass:'CHUYỂN LƯỢT ▸',
  bet:'CƯỢC',goal:'MỤC TIÊU',round:'VÁN {0}',deck:'NỌC',total:'TỔNG',seen:'ĐANG THẤY',used:'ĐÃ DÙNG',trumps:'Sono',stoodB:'DỪNG',shieldB:'KHIÊN +{0}',pileL:'ĐÃ DÙNG',
@@ -1089,12 +1091,12 @@ vi:{sub:'',pvp:'PvP · 2 NGƯỜI',bot:'ĐẤU VỚI BOT',n1:'TÊN P1',n2:'TÊN 
  lStart:'Bắt đầu: {0} vs {1}.',lRound:'— VÁN {0} — {1} đi trước.',lGive:'Mỗi người nhận thêm 1 Sono.',lTurn:'Lượt của {0}.',lHit:'{0} RÚT BÀI → lá {1}.',lStand:'{0} DỪNG.',lUse:'{0} dùng {1}.',lDrawn:'Rút được lá {0}.',lLove:'{0} bị ép rút lá {1}.',lRet:'Trả lá {0} về nọc.',lRem:'Xóa lá {0} của {1}.',lSwap:'Đổi lá {0} ⇄ {1}.',lBet:'Cược → {0}.',lShield:'Khiên +{0}.',lGoal:'Mục tiêu → {0}.',lReveal:'LẬT BÀI: {0} {1} — {2} {3} (mục tiêu {4}).',lDraw:'HÒA — không ai mất HP.',lWin:'{0} THẮNG ván. {1} mất {2} HP.',
  bDraw:'HÒA',bDrawD:'Không bên nào chịu sát thương.',bWin:'{0} THẮNG',bWinD:'Cược {0}{1} → {2} chịu {3} sát thương',bShield:' − khiên {0}',bFirst:'{0} đi trước',
  s_perfect:'RÚT HOÀN HẢO',s_return:'TRẢ BÀI',s_remove:'HỦY BÀI',s_swap:'HOÁN ĐỔI',s_oneup:'CƯỢC +1',s_twoup:'CƯỢC +2',s_shield:'KHIÊN',s_goal17:'MỤC TIÊU 17',s_goal24:'MỤC TIÊU 24',s_love:'ÉP RÚT',
- d_perfect:'Rút lá trong nọc giúp tổng gần/bằng mục tiêu nhất (tránh Bust nếu có thể).',d_return:'Trả lá ngửa mới rút gần nhất của bạn về lại nọc.',d_remove:'Xóa lá ngửa cuối cùng của đối thủ khỏi ván này.',d_swap:'Đổi lá ngửa cuối của bạn với lá ngửa cuối của đối thủ.',d_oneup:'Tăng mức cược ván này thêm 1.',d_twoup:'Tăng mức cược ván này thêm 2.',d_shield:'Nếu thua ván này, sát thương nhận vào giảm 1 (cộng dồn).',d_goal17:'Đổi tạm mục tiêu ván này thành 17.',d_goal24:'Đổi tạm mục tiêu ván này thành 24.',d_love:'Ép đối thủ rút ngay 1 lá ngửa từ nọc.'},
+ d_perfect:'Rút lá trong nọc giúp tổng gần/bằng mục tiêu nhất (tránh Bust nếu có thể).',d_return:'Trả lá ngửa mới rút gần nhất của bạn về lại nọc.',d_remove:'Xóa lá ngửa cuối cùng của đối thủ khỏi ván này.',d_swap:'Đổi lá ngửa cuối của bạn với lá ngửa cuối của đối thủ.',d_oneup:'Tăng mức cược ván này thêm 1.',d_twoup:'Tăng mức cược ván này thêm 2.',d_shield:'Chặn toàn bộ đòn điện khi thua ván này.',d_goal17:'Đổi tạm mục tiêu ván này thành 17.',d_goal24:'Đổi tạm mục tiêu ván này thành 24.',d_love:'Ép đối thủ rút ngay 1 lá ngửa từ nọc.'},
 en:{sub:'1v1 SURVIVAL MIND GAME · ONE DEVICE',pvp:'PvP · 2 PLAYERS',bot:'VS BOT',n1:'P1 NAME',n2:'P2 NAME',p1d:'PLAYER 1',p2d:'PLAYER 2',botN:'BOT',
  mStd:'STANDARD',mStdD:'5 HP · Bet 1 · Goal 21',mHigh:'HIGH STAKES',mHighD:'3 HP · Base bet ×2 · Fast',mCust:'CUSTOM',mCustD:'HP 3–7 · Harsh flicker',hpEach:'HP EACH',flick:'HARSH FLICKER',start:'START',settings:'SETTINGS',rules:'RULES',
- r1:'Number deck 1–11, each card once. Each round: 1 face-down + 1 face-up card. Base bet 1, goal 21. The DECK board shows which cards are gone.',
+ r1:'Number deck 1–11, each card once. Each round starts with one face-up card per player. Later draws follow the room visibility rules. Base bet 1, goal 21. The DECK board shows which cards are gone.',
  r2:'On your turn: use 0 or more Sono (hold up to 5), then HIT or STAND, then press PASS TURN. Both players STAND in a row → cards are revealed.',
- r3:'Closest to the goal without going over wins. Over the goal is a Bust. The loser loses max(1, Bet − Shield) HP and gets shocked. 0 HP is death.',
+ r3:'Closest to the goal without going over wins. The loser takes bet damage after shields. A zero bet or Insulate prevents shock damage. 0 HP ends the match.',
  r4:'Tap a Sono to select it, then press USE SONO. Everyone gets 1 Sono each new round. Your opponent\'s cards cannot be touched.',
  hit:'HIT',stand:'STAND',useT:'USE SONO',useX:'USE {0}',pass:'PASS TURN ▸',
  bet:'BET',goal:'GOAL',round:'ROUND {0}',deck:'DECK',total:'TOTAL',seen:'VISIBLE',used:'USED',trumps:'Sono',stoodB:'STAND',shieldB:'SHIELD +{0}',pileL:'USED',
@@ -1106,7 +1108,7 @@ en:{sub:'1v1 SURVIVAL MIND GAME · ONE DEVICE',pvp:'PvP · 2 PLAYERS',bot:'VS BO
  lStart:'Start: {0} vs {1}.',lRound:'— ROUND {0} — {1} goes first.',lGive:'Everyone receives 1 Sono.',lTurn:'{0}\'s turn.',lHit:'{0} HITS → card {1}.',lStand:'{0} STANDS.',lUse:'{0} uses {1}.',lDrawn:'Drew card {0}.',lLove:'{0} is forced to draw {1}.',lRet:'Returned card {0} to the deck.',lRem:'Removed {1}\'s card {0}.',lSwap:'Swapped cards {0} ⇄ {1}.',lBet:'Bet → {0}.',lShield:'Shield +{0}.',lGoal:'Goal → {0}.',lReveal:'REVEAL: {0} {1} — {2} {3} (goal {4}).',lDraw:'DRAW — nobody loses HP.',lWin:'{0} WINS the round. {1} loses {2} HP.',
  bDraw:'DRAW',bDrawD:'Nobody takes damage.',bWin:'{0} WINS',bWinD:'Bet {0}{1} → {2} takes {3} damage',bShield:' − shield {0}',bFirst:'{0} goes first',
  s_perfect:'PERFECT DRAW',s_return:'RETURN',s_remove:'REMOVE',s_swap:'SWAP',s_oneup:'BET +1',s_twoup:'BET +2',s_shield:'SHIELD',s_goal17:'GOAL 17',s_goal24:'GOAL 24',s_love:'FORCE DRAW',
- d_perfect:'Draw the card from the deck that brings your total closest to (or exactly on) the goal, avoiding Bust if possible.',d_return:'Return your most recently drawn face-up card to the deck.',d_remove:'Remove the opponent\'s last face-up card from this round.',d_swap:'Swap your last face-up card with the opponent\'s last face-up card.',d_oneup:'Raise this round\'s bet by 1.',d_twoup:'Raise this round\'s bet by 2.',d_shield:'If you lose this round, damage taken is reduced by 1 (stacks).',d_goal17:'Change this round\'s goal to 17.',d_goal24:'Change this round\'s goal to 24.',d_love:'Force the opponent to draw a face-up card from the deck now.'},
+ d_perfect:'Draw the card from the deck that brings your total closest to (or exactly on) the goal, avoiding Bust if possible.',d_return:'Return your most recently drawn face-up card to the deck.',d_remove:'Remove the opponent\'s last face-up card from this round.',d_swap:'Swap your last face-up card with the opponent\'s last face-up card.',d_oneup:'Raise this round\'s bet by 1.',d_twoup:'Raise this round\'s bet by 2.',d_shield:'Block the entire shock if you lose this round.',d_goal17:'Change this round\'s goal to 17.',d_goal24:'Change this round\'s goal to 24.',d_love:'Force the opponent to draw a face-up card from the deck now.'},
 zh:{sub:'1对1生存心理战',pvp:'双人对战',bot:'对战电脑',n1:'P1 名称',n2:'P2 名称',mStd:'标准',mStdD:'5 HP · 赌注1 · 目标21',mHigh:'高赌注',mHighD:'3 HP · 基础赌注×2',mCust:'自定义',mCustD:'HP 3–7 · 强闪光',hpEach:'每方HP',flick:'强烈闪光',start:'开始',settings:'设置',rules:'规则',hit:'抽牌',stand:'停牌',useT:'使用道具',pass:'换人 ▸',bet:'赌注',goal:'目标',round:'第 {0} 局',deck:'牌堆',total:'总和',sTitle:'设置',sVol:'音量',sFps:'显示 FPS',sHp:'显示血量',sLang:'语言',sCur:'A牌光标',close:'关闭',endT:'游戏结束',again:'再来一局',menu:'菜单',handTo:'请把设备交给',tapGo:'点击翻开手牌并继续',hActed:'已行动。点击“换人”结束回合。',hBot:'{0} 思考中…',bDraw:'平局',pileL:'已用',used:'已用'},
 ja:{sub:'1対1サバイバル心理戦',pvp:'2人対戦',bot:'BOTと対戦',n1:'P1の名前',n2:'P2の名前',mStd:'スタンダード',mStdD:'5 HP · ベット1 · 目標21',mHigh:'ハイステークス',mHighD:'3 HP · 基本ベット×2',mCust:'カスタム',mCustD:'HP 3–7 · 強い明滅',hpEach:'各HP',flick:'強い明滅',start:'スタート',settings:'設定',rules:'ルール',hit:'ヒット',stand:'スタンド',useT:'トランプ使用',pass:'ターン交代 ▸',bet:'ベット',goal:'目標',round:'ラウンド {0}',deck:'山札',total:'合計',sTitle:'設定',sVol:'音量',sFps:'FPS表示',sHp:'体力表示',sLang:'言語',sCur:'エースカーソル',close:'閉じる',endT:'ゲーム終了',again:'もう一度',menu:'メニュー',handTo:'端末を渡してください',tapGo:'タップして手札を見る',hActed:'行動済み。「ターン交代」を押してください。',hBot:'{0} が考え中…',bDraw:'引き分け',pileL:'使用済',used:'使用済'}
 };
@@ -1254,22 +1256,32 @@ const TR={
  oneup:{n:'ONE-UP',rar:'common',w:1.3},twoup:{n:'TWO-UP',rar:'unc',w:.8},shield:{n:'SHIELD',rar:'common',w:1.3},
  reroll:{n:'ĐỔI NGẪU NHIÊN',rar:'unc',w:.85},steal:{n:'CƯỚP KHIÊN',rar:'curse',w:.8},echo:{n:'KHIÊN ĐÔI',rar:'rare',w:.65},
  tax:{n:'HẠ CƯỢC',rar:'unc',w:.85},surge:{n:'ÉP RÚT II',rar:'curse',w:.55},recycle:{n:'HỒI SINH',rar:'rare',w:.75},goal20:{n:'MỤC TIÊU 20',rar:'unc',w:.85},
+ strike:{n:'SÁT THƯƠNG',rar:'curse',w:.65},skip:{n:'MẤT LƯỢT',rar:'rare',w:.6},
+ reclaim:{n:'GIÀNH LẠI',rar:'rare',w:.65},insulate:{n:'NGẮT ĐIỆN',rar:'unc',w:.75},
  goal17:{n:'GOAL 17',rar:'unc',w:.8},goal24:{n:'GOAL 24',rar:'unc',w:.8},love:{n:'LOVE YOUR ENEMY',rar:'curse',w:.8}
 };
 Object.assign(I18.vi,{
  s_reroll:'ĐỔI NGẪU NHIÊN',d_reroll:'Đưa lá ngửa cuối của bạn về nọc, rồi rút ngẫu nhiên một lá khác.',
- s_steal:'CƯỚP KHIÊN',d_steal:'Chuyển 1 Khiên của đối thủ sang bạn.',
- s_echo:'KHIÊN ĐÔI',d_echo:'Nhận thêm 2 Khiên trong ván này.',
- s_tax:'HẠ CƯỢC',d_tax:'Giảm cược ván này đi 1, tối thiểu là 1.',
+ s_strike:'SÁT THƯƠNG',d_strike:'Gây 1 sát thương trực tiếp. Trả 1 Khiên của bạn, hoặc 1 HP nếu không có Khiên.',
+ s_skip:'MẤT LƯỢT',d_skip:'Đối thủ bỏ lượt kế tiếp. Bạn tiếp tục hành động.',
+ s_reclaim:'GIÀNH LẠI',d_reclaim:'Tự kích hoạt khi đối thủ hủy, đổi bài hoặc cướp Khiên của bạn để chặn hiệu ứng.',
+ s_insulate:'NGẮT ĐIỆN',d_insulate:'Miễn sát thương điện khi xét bài trong ván này.',
+ s_steal:'CƯỚP KHIÊN',d_steal:'Chuyển toàn bộ Khiên của đối thủ sang bạn.',
+ s_echo:'KHIÊN ĐÔI',d_echo:'Chặn 2 sát thương điện trong ván này.',
+ s_tax:'HẠ CƯỢC',d_tax:'Giảm cược ván này đi 1, tối thiểu là 0.',
  s_surge:'ÉP RÚT II',d_surge:'Buộc đối thủ rút tối đa 2 lá ngửa từ nọc.',
  s_recycle:'HỒI SINH',d_recycle:'Lấy lá bị hủy gần nhất vào bài ngửa của bạn.',
  s_goal20:'MỤC TIÊU 20',d_goal20:'Đổi mục tiêu ván này thành 20.'
 });
 Object.assign(I18.en,{
  s_reroll:'REROLL',d_reroll:'Return your last face-up card to the deck, then draw a different random card.',
- s_steal:'STEAL SHIELD',d_steal:'Transfer one opposing shield to you.',
- s_echo:'DOUBLE SHIELD',d_echo:'Gain two shields this round.',
- s_tax:'LOWER BET',d_tax:'Lower the bet by 1, to a minimum of 1.',
+ s_strike:'STRIKE',d_strike:'Deal 1 direct damage. Spend 1 shield or 1 HP if you have no shield.',
+ s_skip:'SKIP',d_skip:'The opponent skips their next turn. You may continue acting.',
+ s_reclaim:'RECLAIM',d_reclaim:'Automatically blocks an opposing removal, swap or shield theft.',
+ s_insulate:'INSULATE',d_insulate:'Prevent shock damage at the end of this round.',
+ s_steal:'STEAL SHIELD',d_steal:'Transfer all opposing shields to you.',
+ s_echo:'DOUBLE SHIELD',d_echo:'Block 2 shock damage this round.',
+ s_tax:'LOWER BET',d_tax:'Lower the bet by 1, to a minimum of 0.',
  s_surge:'DOUBLE DRAW',d_surge:'Force the opponent to draw up to two face-up cards.',
  s_recycle:'REVIVE',d_recycle:'Add the most recently removed card to your face-up cards.',
  s_goal20:'GOAL 20',d_goal20:'Change the goal to 20 for this round.'
@@ -1285,8 +1297,8 @@ function genTrump(type){
   g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=6;g.lineCap='round';g.lineJoin='round';g.textAlign='center';g.textBaseline='middle';
   const cx=70,cy=80;
   switch(type){
-   case 'reroll':case 'steal':case 'echo':case 'tax':case 'surge':case 'recycle':case 'goal20':{
-     const glyph={reroll:'↻',steal:'◇',echo:'Ⅱ',tax:'−1',surge:'+2',recycle:'↺',goal20:'20'}[type];
+   case 'strike':case 'skip':case 'reclaim':case 'insulate':case 'reroll':case 'steal':case 'echo':case 'tax':case 'surge':case 'recycle':case 'goal20':{
+     const glyph={strike:'−1',skip:'»',reclaim:'↶',insulate:'∅',reroll:'↻',steal:'◇',echo:'Ⅱ',tax:'−1',surge:'+2',recycle:'↺',goal20:'20'}[type];
      g.beginPath();g.arc(cx,cy,43,0,Math.PI*2);g.stroke();g.font='900 48px '+FONT;g.fillText(glyph,cx,cy+2);break;
    }
    case 'perfect':g.beginPath();g.moveTo(cx,cy-46);g.lineTo(cx+36,cy);g.lineTo(cx,cy+46);g.lineTo(cx-36,cy);g.closePath();g.stroke();g.font='900 32px '+FONT;g.fillText('21',cx,cy+2);break;
@@ -1422,10 +1434,10 @@ const cfg={hp:5,bet:1,strong:false,bot:false,blind:true,level:2,names:['','']};
 const S={blind:false,faceUp:new Set(),state:'MENU',isAnimating:false,animSince:0,epoch:0,gid:0,players:[],deck:[],removed:[],bet:1,goal:21,round:0,starter:0,turn:0,viewer:0,bot:false,acted:false,showPrivate:false,revealed:false,streak:0,sel:null,curtainReady:false,uid:1,usedCount:0,logs:[]};
 const P=i=>S.players[i];
 const total=p=>(p.hidden!=null?p.hidden:0)+p.open.reduce((a,b)=>a+b,0);
-const sumOpen=p=>p.open.filter(v=>!S.blind||S.faceUp.has(v)).reduce((a,b)=>a+b,0);
-const hiddenCount=p=>(p.hidden!=null?1:0)+(S.blind?p.open.filter(v=>!S.faceUp.has(v)).length:0);
-const publicCard=v=>!S.blind||S.faceUp.has(v);
-const newP=i=>({name:cfg.names[i],hp:cfg.hp,max:cfg.hp,hidden:null,open:[],trumps:[],used:[],shield:0,stood:false,wins:0,dealt:0});
+const sumOpen=p=>p.open.filter(v=>S.openInfo||!S.blind||S.faceUp.has(v)).reduce((a,b)=>a+b,0);
+const hiddenCount=p=>(p.hidden!=null?1:0)+(S.blind&&!S.openInfo?p.open.filter(v=>!S.faceUp.has(v)).length:0);
+const publicCard=v=>S.openInfo||!S.blind||S.faceUp.has(v);
+const newP=i=>({name:cfg.names[i],hp:cfg.hp,max:cfg.hp,hidden:null,open:[],trumps:[],used:[],shield:0,fullShields:0,insulated:false,skip:false,stood:false,wins:0,dealt:0});
 const botTurn=()=>S.bot&&S.turn===1;
 
 /* ================= DOM / geometry ================= */
@@ -1508,7 +1520,7 @@ function applyFaces(){
   S.players.forEach((p,pi)=>{
     if(p.hidden!=null){const e=cardEls.get(p.hidden);if(e)faceUp(e,S.revealed||(S.showPrivate&&pi===S.viewer));}
     p.open.forEach(v=>{const e=cardEls.get(v);if(e)faceUp(e,S.revealed||publicCard(v)||(pi===S.viewer&&S.showPrivate&&!S.sealed));});
-    p.trumps.forEach(t=>{const e=trEls.get(t.uid);if(e)faceUp(e,S.showPrivate&&pi===S.viewer&&!S.revealed);});
+    p.trumps.forEach(t=>{const e=trEls.get(t.uid);if(e)faceUp(e,S.openInfo||S.showPrivate&&pi===S.viewer&&!S.revealed);});
   });
 }
 function snap(){syncEls();layout(true);applyFaces();updateShock(true);refreshHUD();}
@@ -1852,7 +1864,7 @@ function tagHTML(pi){
     for(let n=hiddenCount(p);n>0;n--)parts.push('?');
     sc='<small>'+T('total')+'</small><b>'+parts.join(' + ')+'</b>';
   }
-  let h='<div class="nm">'+esc(p.name)+(p.stood?'<span class="bd">'+T('stoodB')+'</span>':'')+(p.shield?'<span class="bd">'+T('shieldB',p.shield)+'</span>':'')+'</div><div class="sc">'+sc+'</div>';
+  let h='<div class="nm">'+esc(p.name)+(p.stood?'<span class="bd">'+T('stoodB')+'</span>':'')+(p.fullShields?'<span class="bd">'+(lang==='vi'?'KHIÊN TOÀN PHẦN':'FULL SHIELD')+'</span>':p.shield?'<span class="bd">'+T('shieldB',p.shield)+'</span>':'')+(p.insulated?'<span class="bd">'+(lang==='vi'?'NGẮT ĐIỆN':'INSULATED')+'</span>':'')+(p.skip?'<span class="bd">'+(lang==='vi'?'MẤT LƯỢT':'SKIP')+'</span>':'')+'</div><div class="sc">'+sc+'</div>';
   if(p.used.length)h+='<span class="ex">'+T('used')+': '+esc(p.used.slice(-3).join(' · '))+'</span>';
   else h+='<span class="ex">'+T('trumps')+': '+p.trumps.length+'/5</span>';
   return h;
@@ -1895,7 +1907,11 @@ function reason(type){
   switch(type){
    case 'reroll':return me.open.length&&S.deck.length?'':T('rNoOpen');
    case 'steal':return op.shield>0?'':(lang==='vi'?'Đối thủ không có Khiên.':'Opponent has no shield.');
-   case 'tax':return S.bet>1?'':(lang==='vi'?'Cược đã là 1.':'Bet is already 1.');
+   case 'tax':return S.bet>0?'':(lang==='vi'?'Cược đã là 0.':'Bet is already 0.');
+   case 'reclaim':return lang==='vi'?'Tự kích hoạt khi bị hủy, đổi bài hoặc cướp Khiên.':'Activates automatically when targeted.';
+   case 'insulate':return !me.insulated?'':'Đã ngắt điện trong ván này.';
+   case 'skip':return !op.skip?'':'Đối thủ đã bị mất lượt.';
+   case 'strike':return me.hp>0&&op.hp>0?'':'Không thể dùng lúc này.';
    case 'surge':return S.deck.length?'':T('rNoDeck');
    case 'recycle':return S.removed.length?'':(lang==='vi'?'Chưa có lá bị hủy.':'No removed cards.');
    case 'goal20':return S.goal===20?(lang==='vi'?'Mục tiêu đã là 20.':'Goal is already 20.'):'';
@@ -2005,6 +2021,16 @@ function machineCurrent(isTop){
   try{fx.firstElementChild.animate([{opacity:0},{opacity:1,offset:.12},{opacity:.3,offset:.23},{opacity:1,offset:.35},{opacity:.4,offset:.55},{opacity:1,offset:.7},{opacity:0}],{duration:720});}catch(e){}
   clearTimeout(shockFxTimer);shockFxTimer=setTimeout(()=>{fx.innerHTML='';},760);
 }
+async function damageCardFx(target){
+  const top=target!==S.viewer;
+  if(!reducedMotion.matches){
+    const end=$('#hp'+target).getBoundingClientRect(),el=document.createElement('div');
+    Object.assign(el.style,{position:'fixed',zIndex:'240',width:'54px',height:'76px',border:'2px solid white',borderRadius:'6px',background:'center/100% 100% url("'+TEX.trump.strike+'")',pointerEvents:'none',left:'calc(50% - 27px)',top:'calc(50% - 38px)'});
+    document.body.appendChild(el);
+    try{await el.animate([{transform:'scale(.8) rotate(-20deg)'},{transform:'scale(1.2) rotate(80deg)',offset:.35},{transform:'translate('+(end.left+end.width/2-innerWidth/2)+'px,'+(end.top+end.height/2-innerHeight/2)+'px) scale(.55) rotate(380deg)',opacity:.8}],{duration:520,easing:'ease-in'}).finished;}catch(e){}finally{el.remove();}
+  }
+  bloodBurst(top);if(!top)bloodSight();
+}
 function bloodSight(){
   if(reducedMotion.matches)return;
   try{$('#bloodSight').animate([{opacity:0},{opacity:.9,offset:.18},{opacity:.65,offset:.65},{opacity:0}],{duration:1100});}catch(e){}
@@ -2046,7 +2072,7 @@ const Tut={on:false,paused:false,phase:'',step:0,resolve:null,target:null,before
 function startGame(tutorial=false){
   Aud.beginMatch();resetState();Tut.on=tutorial===true;Tut.phase='';Tut.step=0;
   $('#lessonBar').hidden=!Tut.on;
-  S.bot=cfg.bot;S.blind=!!cfg.blind;S.sealed=!!cfg.sealed;S.faceUp=new Set();updateBotMark();
+  S.bot=cfg.bot;S.blind=!!cfg.blind;S.sealed=!!cfg.sealed;S.openInfo=!!cfg.openInfo;S.directWinner=null;S.faceUp=new Set();updateBotMark();
   S.players=[newP(0),newP(1)];
   document.body.classList.remove('menu');$('#menu').hidden=true;$('#end').hidden=true;
   geom();setPlayVisuals(true);snap();
@@ -2056,7 +2082,7 @@ function startGame(tutorial=false){
 async function startRound(){
   const gid=S.gid;
   S.faceUp=new Set();S.round++;S.starter=(S.round-1)%2;S.turn=S.starter;S.viewer=S.bot?0:S.starter;S.showPrivate=false;S.revealed=false;S.streak=0;S.acted=false;S.bet=cfg.bet;S.goal=21;S.removed=[];S.sel=null;
-  S.players.forEach(p=>{p.hidden=null;p.open=[];p.used=[];p.shield=0;p.stood=false;});
+  S.players.forEach(p=>{p.hidden=null;p.open=[];p.used=[];p.shield=0;p.fullShields=0;p.insulated=false;p.skip=false;p.stood=false;});
   S.deck=shuffle([1,2,3,4,5,6,7,8,9,10,11]);
   if(Tut.on&&S.round===1){
     S.starter=0;S.turn=0;S.viewer=0;
@@ -2158,6 +2184,7 @@ async function act(logic){
   return true;
 }
 function after(next){
+  if(next==='directEnd'){endGame();return;}
   if(Tut.on&&S.turn===0){
     if(next==='same'&&Tut.phase==='shield'&&P(0).shield){
       Tut.phase='hit1';refreshHUD();tutorialPrompt('hit1');
@@ -2223,16 +2250,27 @@ function useSelected(){
 function trumpLogic(t){
   const me=P(S.turn),op=P(1-S.turn),T0=TR[t.type],col=RAR[T0.rar];
   me.trumps.splice(me.trumps.indexOf(t),1);me.used.push(T('s_'+t.type));S.sel=null;S.usedCount++;
-  let fx=async()=>{};let msg=T('lUse',me.name,T('s_'+t.type));
-  switch(t.type){
+  let fx=async()=>{};let msg=T('lUse',me.name,T('s_'+t.type)),next='same';
+  const guard=['remove','swap','steal'].includes(t.type)?op.trumps.find(q=>q.type==='reclaim'):null;
+  if(guard){
+    op.trumps.splice(op.trumps.indexOf(guard),1);op.used.push(T('s_reclaim'));
+    msg+=' · '+T('s_reclaim');fx=async()=>{refreshHUD();await wait(420);};
+  }else switch(t.type){
+   case 'strike':{
+     if(me.shield>0){me.shield--;if(me.fullShields>0)me.fullShields--;}else me.hp--;
+     op.hp--;me.dealt++;fx=async()=>{await damageCardFx(1-S.turn);refreshHUD();};
+     if(me.hp<=0||op.hp<=0){S.directWinner=me.hp<=0?1-S.turn:S.turn;next='directEnd';}break;
+   }
+   case 'skip':op.skip=true;fx=async()=>{refreshHUD();await wait(420);};break;
+   case 'insulate':me.insulated=true;fx=async()=>{refreshHUD();await wait(420);};break;
    case 'reroll':{
      const old=me.open.pop(),v=S.deck.splice(Math.floor(Math.random()*S.deck.length),1)[0];
      S.faceUp.delete(old);S.deck.splice(Math.floor(Math.random()*(S.deck.length+1)),0,old);me.open.push(v);
      msg+=' '+T('lDrawn',v);fx=async()=>{await animOut(old);await animDraw(v);};break;
    }
-   case 'steal':op.shield--;me.shield++;msg+=' '+T('lShield',me.shield);fx=async()=>{refreshHUD();await wait(420);};break;
+   case 'steal':me.shield+=op.shield;me.fullShields+=op.fullShields||0;op.shield=0;op.fullShields=0;msg+=' '+T('lShield',me.shield);fx=async()=>{refreshHUD();await wait(420);};break;
    case 'echo':me.shield+=2;msg+=' '+T('lShield',me.shield);fx=async()=>{refreshHUD();await wait(420);};break;
-   case 'tax':S.bet=Math.max(1,S.bet-1);msg+=' '+T('lBet',S.bet);fx=async()=>{refreshHUD();pulseCenter();await wait(420);};break;
+   case 'tax':S.bet=Math.max(0,S.bet-1);msg+=' '+T('lBet',S.bet);fx=async()=>{refreshHUD();pulseCenter();await wait(420);};break;
    case 'surge':{
      const drawn=S.deck.splice(Math.max(0,S.deck.length-2)).reverse();op.open.push(...drawn);
      msg+=' '+drawn.map(v=>T('lLove',op.name,v)).join(' ');
@@ -2269,12 +2307,12 @@ function trumpLogic(t){
      };break;}
    case 'oneup':S.bet+=1;msg+=' '+T('lBet',S.bet);fx=async()=>{refreshHUD();pulseCenter();await wait(480);};break;
    case 'twoup':S.bet+=2;msg+=' '+T('lBet',S.bet);fx=async()=>{refreshHUD();pulseCenter();await wait(480);};break;
-   case 'shield':me.shield+=1;msg+=' '+T('lShield',me.shield);fx=async()=>{refreshHUD();await wait(420);};break;
+   case 'shield':me.shield+=1;me.fullShields++;msg+=' '+T('lShield',me.shield);fx=async()=>{refreshHUD();await wait(420);};break;
    case 'goal17':S.goal=17;msg+=' '+T('lGoal',17);fx=async()=>{refreshHUD();pulseCenter();await wait(480);};break;
    case 'goal24':S.goal=24;msg+=' '+T('lGoal',24);fx=async()=>{refreshHUD();pulseCenter();await wait(480);};break;
   }
   log(S.sealed||S.blind&&S.turn!==S.viewer?T('lUse',me.name,T('s_'+t.type)):msg);
-  return{next:'same',anim:async()=>{
+  return{next,anim:async()=>{
     const e=trEls.get(t.uid);trEls.delete(t.uid);
     lampTint(t.type==='love'?'#8a0612':'#fff');
     const bn=banner('SONO — '+T('s_'+t.type),T('d_'+t.type),col,1100);
@@ -2299,8 +2337,13 @@ function passTurn(){
   }
   if(S.state!=='PLAYER_TURN'||S.isAnimating||!S.acted||botTurn())return;
   S.acted=false;
-  if(S.bot){S.turn=1;S.sel=null;runBot();}
-  else handoffCinematic(1-S.turn);
+  const next=advanceTurn(1-S.turn);
+  if(S.bot){S.sel=null;startTurn(next);}
+  else handoffCinematic(next);
+}
+function advanceTurn(next){
+  if(P(next).skip){P(next).skip=false;log(P(next).name+' · '+T('s_skip'));return 1-next;}
+  return next;
 }
 async function handoffCinematic(next){
   const gid=S.gid;
@@ -2395,6 +2438,9 @@ function sealedEstimate(goal=S.goal){
 }
 function sealedBotTrump(valid){
  const me=P(1),base=sealedEstimate().stay;
+ const strike=valid.find(t=>t.type==='strike'&&(me.shield>0||me.hp>1));if(strike)return strike;
+ const skip=valid.find(t=>t.type==='skip');if(skip)return skip;
+ const ins=valid.find(t=>t.type==='insulate');if(ins&&base<.72)return ins;
  const shield=valid.find(t=>t.type==='shield'||t.type==='echo');
  if(shield&&me.shield===0&&base<.72)return shield;
  for(const t of valid){
@@ -2419,6 +2465,9 @@ function botPickTrump(){
     let value=base;
     const last=me.open.at(-1)||0,other=publicCard(op.open.at(-1))?(op.open.at(-1)||0):0;
     switch(t.type){
+      case 'strike':value=base+(me.shield>0||me.hp>1? .22 : -.5);break;
+      case 'skip':value=base+.16;break;
+      case 'insulate':value=base+(me.shield<S.bet?.16:0);break;
       case 'steal':value=base+.10;break;
       case 'echo':value=base+(me.shield<S.bet?.14:.01);break;
       case 'tax':value=base+(base<.45?.08:0);break;
@@ -2502,7 +2551,7 @@ async function runBot(){
     await wait(1100);if(gid!==S.gid)return;
   }catch(e){console.error(e);}
   if(gid!==S.gid||S.state==='REVEAL'||S.state==='PUNISH'||S.state==='END')return;
-  S.acted=false;startTurn(0);
+  S.acted=false;startTurn(advanceTurn(0));
 }
 
 /* ================= reveal / punish ================= */
@@ -2546,12 +2595,12 @@ async function punish(win,gid){
     log(T('lDraw'));
     await banner(T('bDraw'),T('bDrawD'),'#fff',1700);
   }else{
-    const lo=1-win,L=P(lo),Wn=P(win),dmg=Math.max(1,S.bet-L.shield),old=L.hp;
+    const lo=1-win,L=P(lo),Wn=P(win),dmg=L.insulated||L.fullShields>0||S.bet===0?0:Math.max(0,Math.max(1,S.bet)-L.shield),old=L.hp;
     Wn.wins++;Wn.dealt+=Math.min(dmg,old);L.hp=Math.max(0,L.hp-dmg);
     log(T('lWin',Wn.name,L.name,dmg));
     banner(T('bWin',Wn.name),T('bWinD',S.bet,L.shield?T('bShield',L.shield):'',L.name,dmg),'#ff3b4a',1900);
     await wait(500);if(gid!==S.gid)return;
-    shockStrike(lo,old);refreshHUD();popLost(lo,L.hp,old);
+    if(dmg>0){shockStrike(lo,old);popLost(lo,L.hp,old);}refreshHUD();
     await wait(1500);
   }
   if(gid!==S.gid)return;
@@ -2566,7 +2615,7 @@ async function punish(win,gid){
 }
 function endGame(){
   S.state='END';Aud.endMatch();refreshHUD();
-  const w=P(0).hp>0?0:1,L=1-w;
+  const w=S.directWinner??(P(0).hp>0?0:1),L=1-w;
   $('#eWin').textContent=T('surv',P(w).name);
   $('#eSub').textContent=T('died',P(L).name,S.round);
   $('#eTab').innerHTML='<tr><th></th><th>'+esc(P(0).name)+'</th><th>'+esc(P(1).name)+'</th></tr>'+
@@ -2587,7 +2636,7 @@ const lessons={
  buttons:['Bốn nút hành động','RÚT BÀI lấy thêm một lá ngửa. DỪNG giữ tổng hiện tại. DÙNG SONO kích hoạt thẻ đã chọn. CHUYỂN LƯỢT chỉ sáng sau khi bạn rút hoặc dừng. Sono được dùng trước khi rút hoặc dừng.','#bar'],
  trumps:['Tác dụng các Sono','Danh sách dưới đây giải thích các thẻ trong trò chơi. Chạm thẻ để chọn, rồi bấm DÙNG SONO. Điều kiện không phù hợp sẽ khiến nút bị khóa.','#bTrump'],
  select:['Chọn Khiên','Hãy chạm thẻ SHIELD của bạn trên bàn. Viền vàng chỉ thẻ cần chọn. Khi chọn xong, trò chơi sẽ dừng để giải thích nút tiếp theo.','trump'],
- shield:['Dùng Khiên','Bây giờ bấm DÙNG SONO. Khiên giảm 1 sát thương nếu bạn thua ván này. Sát thương tối thiểu vẫn là 1 HP. Dùng Sono chưa kết thúc lượt.','#bTrump'],
+ shield:['Dùng Khiên','Bây giờ bấm DÙNG SONO. Khiên chặn toàn bộ đòn điện nếu bạn thua ván này. Dùng Sono chưa kết thúc lượt.','#bTrump'],
  hit1:['Thử rút bài','Bấm RÚT BÀI. Tổng hiện tại là 14 nên còn 7 điểm tới 21. Trong ván thực hành, lá tiếp theo là 2. Sau khi rút bạn sẽ có 16 điểm.','#bHit'],
  pass1:['Chuyển lượt','Bạn vừa rút lá 2, tổng là 16. Bấm CHUYỂN LƯỢT để đối thủ hành động.','#bPass'],
  draw3:['Đối thủ vừa rút lá nào?','So bảng trước và sau lượt rút. Số viền đỏ vừa chuyển sang đã biết. Vì chỉ đối thủ vừa rút một lá, đó là lá họ vừa rút. Tổng hiển thị đổi từ ? + 9 thành ? + 12 vì 9 + 3 = 12. Lá úp vẫn chưa biết. Bảng bên dưới đánh dấu trạng thái sau lượt rút.','#chipsB'],
@@ -2597,7 +2646,7 @@ const lessons={
  stand:['Bạn nên dừng','Bạn có 20 điểm. Chỉ còn 1 điểm tới 21. Rút lá lớn hơn 1 sẽ vượt mục tiêu. Hãy bấm DỪNG để giữ 20. Vì đối thủ đã dừng, ván sẽ tự lật bài.','#bStand'],
  pass3:['Kết thúc lượt','Bấm CHUYỂN LƯỢT. Khi hai bên dừng liên tiếp, trò chơi sẽ lật bài và so tổng.','#bPass'],
  reveal:['Sắp lật bài','Hai bên đã dừng liên tiếp. Nếu cả hai không vượt 21, tổng cao hơn thắng. Nếu chỉ một bên vượt, bên còn lại thắng. Nếu cả hai vượt, tổng thấp hơn thắng. Bằng điểm thì hòa và không mất HP. Bấm TIẾP TỤC để lật bài.','#tagT'],
- result:['Kết quả và HP','Bạn có 20 điểm. Đối thủ lật lá 5, tổng 17. Bạn thắng vì 20 gần 21 hơn. Đối thủ mất max(1, Cược − Khiên của họ) HP. Cược ván này là 1 nên đối thủ mất 1 HP. Khiên của bạn không cần dùng vì bạn thắng. Bấm TIẾP TỤC để về menu.','#hp1'],
+ result:['Kết quả và HP','Bạn có 20 điểm. Đối thủ lật lá 5, tổng 17. Bạn thắng vì 20 gần 21 hơn. Đối thủ mất sát thương theo cược sau khi trừ Khiên. Cược ván này là 1 nên đối thủ mất 1 HP. Khiên của bạn không cần dùng vì bạn thắng. Bấm TIẾP TỤC để về menu.','#hp1'],
  manual:['Đã tạm dừng','Ván hướng dẫn đang tạm dừng. Xem nhiệm vụ bên góc để biết thao tác tiếp theo. Bấm TIẾP TỤC khi bạn sẵn sàng.','']
 };
 const enLessons={
@@ -2763,7 +2812,7 @@ async function tutorialReveal(gid){
 }
 function startTutorial(){
   if(playing)return;
-  Aud.init();cfg.bot=true;cfg.blind=true;cfg.sealed=false;cfg.level=2;cfg.hp=5;cfg.bet=1;cfg.strong=false;
+  Aud.init();cfg.bot=true;cfg.blind=true;cfg.sealed=false;cfg.openInfo=false;cfg.level=2;cfg.hp=5;cfg.bet=1;cfg.strong=false;
   cfg.names=[lang==='vi'?'Bạn':'You','DeepSeek'];
   startGame(true);
 }
@@ -2981,7 +3030,7 @@ function updateBotMark(){
   if(S.bot)$('#botMark use').setAttribute('href','#bot-'+botIconName(cfg.level));
 }
 function applyCfg(){
-  cfg.bot=oppMode==='bot';cfg.blind=true;cfg.sealed=$('input[name="botStyle"]:checked')?.value==='one';cfg.level=clamp(Number($('#botLevel').value)||0,0,4);
+  cfg.bot=oppMode==='bot';cfg.blind=true;cfg.sealed=$('input[name="botStyle"]:checked')?.value==='one';cfg.openInfo=$('input[name="botStyle"]:checked')?.value==='open';cfg.level=clamp(Number($('#botLevel').value)||0,0,4);
   if(modeSel==='std'){cfg.hp=5;cfg.bet=1;cfg.strong=false;}
   else if(modeSel==='high'){cfg.hp=3;cfg.bet=2;cfg.strong=false;}
   else{cfg.hp=clamp(parseInt($('#hpr').value,10)||5,3,7);cfg.bet=1;cfg.strong=$('#strongT').classList.contains('on');}
@@ -3053,10 +3102,11 @@ const Net=(()=>{
  function spinStyle(card,seq){
    const key='spin-card-'+card+'-'+seq;if(cardKey===key)return;cardKey=key;
    Aud.shuffleCard();
-   const front=card>0&&!!TEX.front[card];
+   const sono=S.openInfo&&card<=-1000?S.players[1]?.trumps[-card-1000]?.type:null;
+   const front=card>0&&!!TEX.front[card]||!!sono;
    remoteFace.classList.toggle('rivalBack',!front);remoteFace.classList.toggle('rivalFront',front);
-   remoteFace.style.backgroundImage='url('+(front?TEX.front[card]:TEX.back)+')';
-   remoteLabel.textContent='';remoteFace.style.animation='none';void remoteFace.offsetWidth;remoteFace.style.animation='';
+   remoteFace.style.backgroundImage='url('+(sono?(TEX.trump[sono]||(TEX.trump[sono]=genTrump(sono))):front?TEX.front[card]:TEX.back)+')';
+   remoteLabel.textContent=sono?T('s_'+sono):'';remoteFace.style.animation='none';void remoteFace.offsetWidth;remoteFace.style.animation='';
  }
  function receiveMotion(s){
    if((s.presenceVersion||0)>pv){
@@ -3072,6 +3122,7 @@ const Net=(()=>{
    for(const e of fx){
      if(e.id<=lastFx)continue;
      lastFx=e.id;
+     if(e.kind==='sono'&&e.type==='strike')damageCardFx(1-e.actor);
      if(e.actor!==1||!['draw','sono','stand'].includes(e.kind))continue;
      const target=(e.kind==='draw'?mach:centerEl).getBoundingClientRect();
      const previous=remoteFx[remoteFx.length-1];
@@ -3158,6 +3209,7 @@ const Net=(()=>{
  function custom(){
    if($('#netRanked').checked||$('#netPreset').value==='classic')return {preset:'classic'};
    if($('#netPreset').value==='one')return {preset:'one'};
+   if($('#netPreset').value==='open')return {preset:'open'};
    const val=id=>Number($('#'+id).value);
    return {visibility:$('#netVisibility').value,hp:val('netHp'),bet:val('netBet'),goal:val('netGoal'),minDamage:val('netMin'),
      sonoPerRound:val('netDraw'),handLimit:val('netLimit'),sono:$('#netSono').checked,
@@ -3182,7 +3234,7 @@ const Net=(()=>{
    $('#netRoomId').textContent='ID phòng · '+s.id;
    $('#netMembers').textContent=s.players.map(p=>p.name).join(' · ')+(s.players.length<2?' · Đang chờ người chơi…':'');
    const r=s.rules;
-   $('#netRules').textContent=(r.visibility==='one'?'Chỉ còn một, đoán xem?':'Cổ điển')+' · HP '+r.hp+' · Cược '+r.bet+' · Mục tiêu '+r.goal+' · Sát thương tối thiểu '+r.minDamage+' · '+(r.sono?'Sono '+r.sonoPerRound+'/ván':'Không Sono')+' · '+(s.public?'Công khai':'Riêng tư');
+   $('#netRules').textContent=(r.visibility==='open'?'Không còn bí mật':r.visibility==='one'?'Chỉ còn một, đoán xem?':'Cổ điển')+' · HP '+r.hp+' · Cược '+r.bet+' · Mục tiêu '+r.goal+' · Sát thương tối thiểu '+r.minDamage+' · '+(r.sono?'Sono '+r.sonoPerRound+'/ván':'Không Sono')+' · '+(s.public?'Công khai':'Riêng tư');
    $('#netStart').hidden=!s.host;$('#netStart').disabled=s.players.length!==2;
    msg((s.ranked?'Xếp hạng · ':'')+(s.host?'Bạn là chủ phòng.':'Chờ chủ phòng bắt đầu.'));
    renderArena(s);panel.hidden=true;
@@ -3199,7 +3251,7 @@ const Net=(()=>{
      resetState();inGame=true;Tut.on=false;$('#lessonBar').hidden=true;$('#menu').hidden=true;panel.hidden=true;$('#end').hidden=true;
      document.body.classList.remove('menu');document.body.classList.add('online-playing');geom();setPlayVisuals(true);
    }
-   S.blind=true;S.sealed=s.rules.visibility==='one';S.faceUp=new Set(s.publicCards||[]);
+   S.blind=true;S.sealed=s.rules.visibility==='one';S.openInfo=s.rules.visibility==='open';S.directWinner=s.phase==='end'&&s.result?s.result.winner:null;S.faceUp=new Set(s.publicCards||[]);
    S.players=s.players.map(p=>({...p,used:p.used.map(k=>T('s_'+k))}));S.viewer=0;S.turn=s.turn;S.bot=false;S.showPrivate=true;
    S.revealed=s.phase==='reveal'||s.phase==='end';S.acted=s.acted;S.round=s.round;S.goal=s.goal;S.bet=s.bet;
    S.deck=Array(s.deckCount).fill(null);S.removed=s.removed;S.usedCount=S.players.reduce((n,p)=>n+p.used.length,0);
@@ -3211,7 +3263,7 @@ const Net=(()=>{
    if(s.phase==='reveal'&&wasGame&&oldHp.length===2&&s.result){
      Aud.placeCard();
      const r=s.result;
-     if(r.loser>=0&&oldHp[r.loser]>S.players[r.loser].hp){shockStrike(r.loser,oldHp[r.loser]);}
+     if(r.loser>=0&&r.damage>0&&oldHp[r.loser]>S.players[r.loser].hp&&!S.players[r.loser].insulated){shockStrike(r.loser,oldHp[r.loser]);}
      if(r.winner>=0){banner(T('bWin',S.players[r.winner].name),T('bWinD',S.bet,'',S.players[r.loser].name,r.damage),'#ff3b4a',2600);}
      else banner(T('bDraw'),T('bDrawD'),'#fff',2200);
    }
@@ -3635,27 +3687,22 @@ async function enterFullscreen(lockLandscape=false){
 function launchIntro(){
  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
    (navigator.maxTouchPoints>1&&matchMedia('(pointer: coarse)').matches);
- if(mobile){
-   const gate=$('#startGate'),button=$('#startMobile');gate.hidden=false;
-   let started=false,requested=false;
-   const finish=()=>{
-     if(started)return;started=true;window.removeEventListener('resize',rotated);
-     gate.hidden=true;showCinemaIntro();
-   };
-   const rotated=()=>{if(requested&&innerWidth>=innerHeight)finish();};
-   window.addEventListener('resize',rotated);
-   button.addEventListener('click',async()=>{
-     if(requested){finish();return;}
-     requested=true;button.disabled=true;await enterFullscreen(true);button.disabled=false;
-     if(innerWidth>=innerHeight){finish();return;}
-     $('#gateHint').textContent='Hãy xoay điện thoại ngang. Bạn cũng có thể tiếp tục ở chế độ dọc.';
-     button.textContent='TIẾP TỤC';
-   });
- }else{
-   enterFullscreen();
-   document.addEventListener('click',()=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)enterFullscreen();},{once:true,capture:true});
-   showCinemaIntro();
- }
+ const gate=$('#startGate'),button=$('#startMobile');gate.hidden=false;
+ $('#gateText').textContent=mobile?'Nhấn để bật toàn màn hình và xoay ngang điện thoại.':'Nhấn để bật toàn màn hình và xem phần mở đầu.';
+ let started=false,requested=false;
+ const finish=()=>{
+   if(started)return;started=true;window.removeEventListener('resize',rotated);
+   gate.hidden=true;showCinemaIntro();
+ };
+ const rotated=()=>{if(requested&&innerWidth>=innerHeight)finish();};
+ if(mobile)window.addEventListener('resize',rotated);
+ button.addEventListener('click',async()=>{
+   if(requested){finish();return;}
+   requested=true;button.disabled=true;await enterFullscreen(mobile);button.disabled=false;
+   if(!mobile||innerWidth>=innerHeight){finish();return;}
+   $('#gateHint').textContent='Hãy xoay điện thoại ngang. Bạn cũng có thể tiếp tục ở chế độ dọc.';
+   button.textContent='TIẾP TỤC';
+ });
 }
 /* ================= boot ================= */
 buildTextures();

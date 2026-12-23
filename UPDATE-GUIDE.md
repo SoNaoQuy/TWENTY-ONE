@@ -1,26 +1,16 @@
-# TWENTY-ONE — Cập nhật giao diện và đấu bot
+# TWENTY-ONE — cập nhật luật Sono
 
-- Bài công khai đứng trước các dấu hỏi, ví dụ 6 + ? + ?.
-- Bot có hai chế độ luật và năm mức khó, chọn bằng thẻ.
-- Chế độ Chỉ còn một, đoán xem? giữ các lá rút sau úp với cả hai.
-- Trên điện thoại, chạm bắt đầu để xin toàn màn hình và xoay ngang trước intro. Nếu trình duyệt không hỗ trợ khóa hướng, hãy xoay máy thủ công hoặc tiếp tục ở chế độ dọc.
-- Nút Tạm dừng nằm bên trái. Với bot, ván tạm dừng. Trong multiplayer, đồng hồ và trận vẫn chạy khi mở menu.
-- Giao diện tạo phòng được chỉnh căn lề.
+## Nội dung
+- Màn ẤN VÀO ĐỂ BẮT ĐẦU xuất hiện trên máy tính và điện thoại. Sau khi nhấn, trang xin toàn màn hình rồi phát intro. Điện thoại thử khóa ngang nếu trình duyệt hỗ trợ. Nếu không, hãy xoay máy thủ công.
+- Phòng và chế độ bot có lựa chọn Không còn bí mật. Bài chính và Sono của hai bên đều hiện. Phòng xếp hạng tiếp tục dùng luật Cổ điển.
+- Khiên chặn toàn bộ đòn điện khi xét bài. Khiên đôi chặn 2 sát thương. Cướp Khiên lấy toàn bộ Khiên của đối thủ.
+- Hạ cược có thể đưa cược về 0. Cược tăng/giảm trở về mặc định ở ván tiếp theo.
+- Sát thương gây 1 HP trực tiếp lên đối thủ, tốn 1 Khiên của người dùng hoặc 1 HP khi không có Khiên. Có hoạt ảnh phóng bài và hiệu ứng máu.
+- Mất lượt khiến đối thủ bỏ lượt kế tiếp. Giành lại tự kích hoạt khi bị hủy bài, đổi bài hoặc cướp Khiên và chặn hiệu ứng đó. Ngắt điện miễn sát thương điện khi xét bài trong ván hiện tại.
+- Nếu phí tự mất HP khiến người dùng và đối thủ cùng hết HP, người dùng thẻ Sát thương thua.
 
-## Đưa lên GitHub
-Giải nén và tải các file bên trong lên gốc repository chung của Head và Brain, cùng cấp index.html và package.json. Không tải thư mục bao ngoài. Giữ DATABASE_URL và ALLOWED_ORIGINS trên Render. EdgeOne xuất bản thư mục gốc chứa index.html. Chờ cả hai dịch vụ triển khai xong.
+## Cập nhật GitHub
+Giải nén và tải các file bên trong thư mục này lên gốc repository chung, cùng cấp index.html, server.cjs và package.json. Ghi đè các file tương ứng. Giữ DATABASE_URL và ALLOWED_ORIGINS trên Render. Head trên EdgeOne xuất bản thư mục chứa index.html. Chờ Render và EdgeOne triển khai xong.
 
 ## Kiểm tra
-npm ci
-npm test
-
-Kiểm thử dùng dữ liệu tạm cục bộ. Việc khóa hướng và toàn màn hình phụ thuộc trình duyệt và thiết bị.
-
-## Âm thanh kết thúc
-Khi kết thúc toàn bộ trận, trò chơi dừng các âm thanh đang phát và đã lên lịch, tắt tiếng thở lặp, rồi phát một lần file universfield-male-death-scream-123078.mp3 đã nhúng trong index.html. Có nút nghe thử trong Cài đặt. Trận mới bật lại âm thanh thông thường.
-
-## Âm thanh bài
-- File oxidvideos-placing-poker-chips-522521.mp3 được nhúng cho phát, rút, đặt, chọn và di chuyển bài số/Sono.
-- File freesound_community-shuffle-cards-46455.mp3 được nhúng cho thao tác xoay.
-- Chuyển sang lá khác bắt đầu lại hoạt ảnh và âm xoay cho lá mới. Multiplayer đồng bộ tư thế xoay Sono bằng thông tin ẩn.
-- Cập nhật cả Head và Brain từ gói này. Render cần bản server.cjs mới để đồng bộ xoay Sono.
+Chạy npm ci rồi npm test. Các bài kiểm thử dùng dữ liệu tạm cục bộ.
