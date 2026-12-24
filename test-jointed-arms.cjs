@@ -11,10 +11,11 @@ for(const [ax,ay,bx,by] of [[0,100,0,0],[100,200,500,20],[20,20,20,20],[-20,0,20
   assert.equal(rest.x,(ax+bx)/2);assert.equal(rest.y,(ay+by)/2);
   const bent=ctx.armElbow(ax,ay,bx,by,side,1);
   assert.ok(Number.isFinite(bent.x)&&Number.isFinite(bent.y));
-  assert.ok(Math.hypot(bent.x-rest.x,bent.y-rest.y)<=64.00001);
+  assert.ok(Math.hypot(bent.x-rest.x,bent.y-rest.y)<=24.00001);
  }
 }
 const arm={};for(let i=0;i<100;i++)ctx.armFlex(arm,true,.2);assert.equal(arm.flex,1);
 for(let i=0;i<100;i++)ctx.armFlex(arm,false,.2);assert.equal(arm.flex,0);
 assert.match(html,/armFlex\(arm,active&&\(pointing\|\|gripping\)/);
+assert.match(html,/armFlex\(arm,active&&!!motion\?\.kind,step\)/);
 console.log('PASS: straight resting arms, bounded flex and smooth return');

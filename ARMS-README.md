@@ -1,7 +1,7 @@
-# TWENTY-ONE — Tay duỗi tự nhiên
+# TWENTY-ONE — Tay thẳng và đối thủ
 
-Tay nghỉ và di chuyển thông thường giữ thẳng. Khi trỏ, cầm hoặc thực hiện thao tác, khuỷu gập nhẹ và duỗi dần khi kết thúc. Áp dụng cho hai bên.
+Tay hai bên nghỉ thẳng. Tay người chơi gập nhẹ khi trỏ hoặc cầm bài. Tay đối thủ gập về phía ngoài đúng chiều khuỷu, chỉ gập nhẹ trong hoạt ảnh thao tác bài. Khi đối thủ rê chuột hoặc đang chờ, tay duỗi thẳng.
 
-Giữ thiết kế Pixel trước, con trỏ, favicon và phòng đối đầu. Giải nén và tải các file bên trong lên thư mục dự án GitHub đang dùng cho Render và EdgeOne.
+Con trỏ, favicon và phòng đối đầu giữ thiết kế gốc. Giải nén rồi tải các file lên thư mục dự án GitHub đang dùng cho Render và EdgeOne.
 
-npm test đã qua. Chưa xác nhận hình ảnh và FPS trên thiết bị thực.
+Đã điều chỉnh độ gập tối đa. Hãy kiểm tra trên trình duyệt thật để xác nhận tư thế tay trong lúc chờ và trong hoạt ảnh đối thủ.
