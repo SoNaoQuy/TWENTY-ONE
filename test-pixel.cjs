@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('index.html','utf8');
+assert.match(html,/id="pixel-art-theme"/);
+assert.match(html,/function drawPixelArms\(/);
+assert.match(html,/drawPixelArms\(now\);/);
+assert.match(html,/setPixelArms\(on\);/);
+assert.match(html,/Object\.assign\(TEX,art\)/);
+assert.match(html,/image-rendering:pixelated/);
+const script=html.match(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/i)[1];
+new vm.Script(script);
+console.log('PASS: pixel artwork, rendering hooks and frontend syntax');
