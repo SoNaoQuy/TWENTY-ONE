@@ -1275,7 +1275,7 @@ function applySettings(){
   $('#vol').value=SET.vol;$('#volV').textContent=SET.vol;
   document.querySelectorAll('[name=localDevice],[name=botDevice]').forEach(e=>e.checked=e.value===SET.device);
   updateDevicePreviewLabel();
-  Aud.setVol(SET.vol/100);applyLang();renderBotBadge();if(playing)$('#sawStation').hidden=activeDevice()!=='saw';if(typeof refreshCustomSelects==='function')refreshCustomSelects();
+  Aud.setVol(SET.vol/100);applyLang();renderBotBadge();syncDeviceVisibility();if(typeof refreshCustomSelects==='function')refreshCustomSelects();
 }
 
 /* ================= procedural textures ================= */
@@ -1670,7 +1670,7 @@ function applyFaces(){
     p.trumps.forEach(t=>{const e=trEls.get(t.uid);if(e)faceUp(e,S.openInfo||S.showPrivate&&pi===S.viewer&&!S.revealed);});
   });
 }
-function snap(){syncEls();layout(true);applyFaces();updateShock(true);$('#sawStation').hidden=!playing||activeDevice()!=='saw';refreshHUD();}
+function snap(){syncEls();layout(true);applyFaces();updateShock(true);syncDeviceVisibility();refreshHUD();}
 function fly(e,from,to,ms,o){
   Aud.placeCard();o=o||{};
   return new Promise(res=>{
@@ -1854,7 +1854,7 @@ function queueFrame(){
 }
 function setPlayVisuals(on){
   if(!on){Aud.syncBreath(false);$('#sawStation').hidden=true;}
-  playing=on;tip.grab=0;tip.interactive=false;clearFidget();
+  playing=on;syncDeviceVisibility();tip.grab=0;tip.interactive=false;clearFidget();
   if(on){
     for(const arm of arms){arm.x=G.screenLeft+G.screenWidth*(arm.side<0?.22:.78);arm.y=restY;arm.angle=arm.side<0?65:-65;arm.draw='';}
     for(const a of rivalArms){a.x=G.screenLeft+G.screenWidth*(a.side<0?.22:.78);a.y=tableTop+tableHeight*.24;a.angle=a.side<0?115:245;a.draw='';}
@@ -2130,7 +2130,19 @@ function buildShock(el){
 }
 buildShock(shL);buildShock(shR);
 function shockY(isTop,hp,max){const p=1-hp/max;return isTop?G.midY+(G.oppY-30-G.midY)*p:G.midY+(G.meY+30-G.midY)*p;}
+// Only the selected game's device is visible, including after a settings or room change.
+function syncDeviceVisibility(){
+  const saw=activeDevice()==='saw';
+  shL.hidden=saw;shR.hidden=saw;
+  $('#sawStation').hidden=!playing||!saw;
+  if(saw){
+    for(const el of [shL,shR]){
+      el._a1?.setAttribute('points','');el._a2?.setAttribute('points','');el._arcPoints='';
+    }
+  }
+}
 function updateShock(snapIt){
+  syncDeviceVisibility();
   const set=(el,x,y)=>{el.style.transition=snapIt?'none':'transform .9s cubic-bezier(.3,.9,.3,1)';el.style.transform='translate3d('+x+'px,'+y+'px,2px)';};
   if(!S.players.length){set(shL,-34,G.midY);set(shR,G.W+34,G.midY);return;}
   set(shL,-34,shockY(false,P(S.viewer).hp,P(S.viewer).max));
@@ -3626,7 +3638,7 @@ const Net=(()=>{
      resetState();inGame=true;Tut.on=false;$('#lessonBar').hidden=true;$('#menu').hidden=true;panel.hidden=true;$('#end').hidden=true;
      document.body.classList.remove('menu');document.body.classList.add('online-playing');geom();setPlayVisuals(true);
    }
-   version=s.version;S.verdictDevice=s.rules.device||'electric';S.eloDelta=s.ranked?s.players[0].ratingDelta:null;S.eloRating=s.players[0].rating;S.aceHigh=!!s.aceHigh;S.blind=true;S.sealed=s.rules.visibility==='one';S.openInfo=s.rules.visibility==='open';S.directWinner=s.phase==='end'&&s.result?s.result.winner:null;S.faceUp=new Set(s.publicCards||[]);
+   version=s.version;S.verdictDevice=s.rules.device||'electric';syncDeviceVisibility();S.eloDelta=s.ranked?s.players[0].ratingDelta:null;S.eloRating=s.players[0].rating;S.aceHigh=!!s.aceHigh;S.blind=true;S.sealed=s.rules.visibility==='one';S.openInfo=s.rules.visibility==='open';S.directWinner=s.phase==='end'&&s.result?s.result.winner:null;S.faceUp=new Set(s.publicCards||[]);
    S.players=s.players.map(p=>({...p,used:p.used.map(k=>T('s_'+k))}));S.viewer=0;S.turn=s.turn;S.bot=false;S.showPrivate=true;
    S.revealed=s.phase==='reveal'||s.phase==='end';S.acted=s.acted;S.round=s.round;S.goal=s.goal;S.bet=s.bet;
    S.deck=Array(s.deckCount).fill(null);S.removed=s.removed;S.usedCount=S.players.reduce((n,p)=>n+p.used.length,0);
